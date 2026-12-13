@@ -1,0 +1,26 @@
+name: Bug Report
+description: Report a rendering glitch, physics bug, or browser issue in Interactive Lab.
+title: "fix: "
+labels: ["bug"]
+body:
+  - type: input
+    id: lab
+    attributes:
+      label: Affected Experiment or Page
+      placeholder: "e.g. 001-black-hole, Gallery, About"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Provide clear steps to reproduce the issue.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Device & Browser
+      placeholder: "e.g. iPhone 15 Safari, Windows 11 Chrome 134"
+    validations:
+      required: true

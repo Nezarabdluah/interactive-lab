@@ -1,0 +1,31 @@
+name: Experiment Proposal
+description: Suggest a new interactive physics, space, engineering, or generative math simulation.
+title: "feat(lab): "
+labels: ["enhancement"]
+body:
+  - type: input
+    id: title
+    attributes:
+      label: Experiment Idea
+      placeholder: "e.g. Double Pendulum Chaos Visualizer"
+    validations:
+      required: true
+  - type: dropdown
+    id: track
+    attributes:
+      label: Track
+      options:
+        - Space & Earth
+        - Physics & Optics
+        - Engineering & 3D
+        - Art & Geometry
+        - Interactive Games
+    validations:
+      required: true
+  - type: textarea
+    id: mechanics
+    attributes:
+      label: Core Interaction & Visual Concept
+      description: Explain what visitors can control and why it is visually compelling.
+    validations:
+      required: true

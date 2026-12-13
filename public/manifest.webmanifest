@@ -1,0 +1,17 @@
+{
+  "name": "Interactive Lab",
+  "short_name": "Interactive Lab",
+  "description": "An open-source web laboratory of real-time physics, astrophysics, engineering, and generative geometry simulations.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#050507",
+  "theme_color": "#050507",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

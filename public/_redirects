@@ -1,0 +1,3 @@
+# Cloudflare Pages serves existing static files (including /experiments/* and /assets/*)
+# before applying this SPA fallback rule for client-side routes like /lab/:id and /about.
+/*  /index.html  200
