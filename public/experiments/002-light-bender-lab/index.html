@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مختبر الضوء التفاعلي | Light Bender</title>
+<style>
+:root{--bg:#080c14;--panel:#0f1624;--panel2:#131c2e;--line:#1f2b42;--text:#e8eef9;--mute:#8b9bb5;--dim:#5d6c86;--acc:#4cc9f0;--ok:#3ddc97;--warn:#ffb454;--bad:#ff6b81;--r:12px;
+--font:"Segoe UI",Tahoma,"Noto Sans Arabic","Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:14px/1.5 var(--font);min-height:100vh}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1500px;margin:0 auto;padding:16px 20px 32px;display:flex;flex-direction:column;gap:14px}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:7px 12px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;transition:.15s}
+.btn:hover{border-color:var(--acc)}
+.btn.pri{background:var(--acc);color:#04202b;border-color:var(--acc)}
+.btn.ok{background:var(--ok);color:#052a1a;border-color:var(--ok)}
+.btn.hl{border-color:var(--ok);color:var(--ok)}
+.btn:disabled{opacity:.5;cursor:default}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:42px;height:42px;border-radius:11px;background:linear-gradient(135deg,#4cc9f0,#7c5cff);display:grid;place-items:center;font-size:20px;color:#fff}
+h1{font-size:20px;font-weight:800;line-height:1.2}
+.sub{font-size:12px;color:var(--mute)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+nav.modes{display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:5px;overflow-x:auto}
+.mode{flex:1;min-width:130px;background:none;border:0;border-radius:8px;padding:10px 12px;color:var(--mute);font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.mode:hover{color:var(--text)}
+.mode.on{background:var(--panel2);color:var(--acc);box-shadow:inset 0 -2px 0 var(--acc)}
+.ctx{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 16px;min-height:62px;display:flex;align-items:center}
+.ctx>div{display:none;width:100%;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.ctx>div.on{display:flex}
+.ctx h2{font-size:15px}
+.ctx p{font-size:13px;color:var(--mute);margin-top:2px}
+.dots{display:flex;gap:5px;margin-top:8px}
+.dot{width:26px;height:4px;border-radius:2px;background:var(--line)}.dot.on{background:var(--acc)}.dot.done{background:var(--ok)}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.pill{background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:6px 13px;font-size:13px;font-weight:600;color:var(--mute)}
+.pill:hover,.pill.on{border-color:var(--acc);color:var(--acc)}.pill.done{border-color:var(--ok);color:var(--ok)}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr) 290px;gap:14px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:14px}
+.card h3{font-size:12px;font-weight:700;color:var(--mute);letter-spacing:.5px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tool{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600}
+.tool:hover{border-color:var(--acc);transform:translateY(-1px)}
+.tool span{font-size:22px}
+.theory{background:var(--panel2);border-radius:10px;padding:12px;font-size:13px;color:#c5d0e4}
+.theory h4{color:var(--warn);font-size:13px;margin-bottom:4px}
+.theory code{display:inline-block;margin-top:6px;background:#00000040;color:var(--warn);padding:2px 8px;border-radius:6px;font-size:12px;direction:ltr}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.bar{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;font-size:13px;font-weight:700}
+.bar.top{border-bottom:1px solid var(--line)}.bar.bot{border-top:1px solid var(--line);font-weight:500;color:var(--mute);font-size:12px;flex-wrap:wrap;gap:8px}
+.ibtns{display:flex;gap:6px}
+.ib{width:32px;height:32px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);color:var(--mute)}
+.ib:hover,.ib.on{color:var(--acc);border-color:var(--acc)}
+.cv{position:relative;width:100%;aspect-ratio:960/560;touch-action:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;cursor:default}
+.hud{position:absolute;top:10px;left:50%;transform:translateX(-50%);max-width:92%;background:#080c14e6;border:1px solid var(--line);border-radius:30px;padding:6px 16px;font-size:12.5px;display:flex;gap:10px;align-items:center;pointer-events:none}
+.hud b{background:#4cc9f026;color:var(--acc);border-radius:12px;padding:2px 9px;font-size:11px;white-space:nowrap}
+.hud.ok{border-color:var(--ok)}.hud.ok b{background:#3ddc9726;color:var(--ok)}
+.stats{display:flex;gap:16px}.stats b{color:var(--acc);font-family:monospace;font-size:13px}
+.empty{padding:26px 12px;text-align:center;color:var(--dim);border:1px dashed var(--line);border-radius:10px;font-size:13px}
+.g{margin-bottom:12px}
+.lb{display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:#c5d0e4;margin-bottom:6px}
+.lb i{font-style:normal;color:var(--acc);font-family:monospace}
+input[type=range]{width:100%;accent-color:var(--acc)}
+select{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px}
+.rot{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}.rot .btn{justify-content:center;padding:5px 0;font-size:12px;direction:ltr}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid var(--line);padding-top:12px}.two .btn{justify-content:center}
+.toast{position:fixed;bottom:22px;inset-inline-end:22px;background:var(--panel2);border:1px solid var(--acc);border-radius:10px;padding:10px 18px;font-weight:600;transform:translateY(90px);opacity:0;transition:.25s;pointer-events:none;z-index:9}
+.toast.on{transform:none;opacity:1}
+@media(max-width:1180px){.layout{grid-template-columns:240px 1fr}.insp{grid-column:1/-1}}
+@media(max-width:820px){.layout{grid-template-columns:1fr}.wrap{padding:12px}.hud{font-size:11px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand"><div class="logo">✦</div><div><h1 data-i18n="title"></h1><div class="sub" data-i18n="sub"></div></div></div>
+  <div class="acts">
+    <button class="btn" id="bSound"></button>
+    <button class="btn" id="bLang"></button>
+    <button class="btn" id="bSnap" data-i18n="snap"></button>
+    <button class="btn" id="bSave" data-i18n="save"></button>
+    <button class="btn" id="bOpen" data-i18n="open"></button>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+  </div>
+</header>
+
+<nav class="modes" role="tablist">
+  <button class="mode on" data-mode="learn" role="tab">🎓 <span data-i18n="m_learn"></span></button>
+  <button class="mode" data-mode="free" role="tab">⚗️ <span data-i18n="m_free"></span></button>
+  <button class="mode" data-mode="physics" role="tab">📘 <span data-i18n="m_physics"></span></button>
+  <button class="mode" data-mode="challenge" role="tab">🏆 <span data-i18n="m_challenge"></span></button>
+</nav>
+
+<section class="ctx">
+  <div data-ctx="learn">
+    <div><h2 id="tTitle"></h2><p id="tDesc"></p><div class="dots" id="dots"></div></div>
+    <div class="acts">
+      <button class="btn ok" id="bFix">🪄 <span data-i18n="fix"></span></button>
+      <button class="btn pri" id="bDemo">▶ <span id="demoTxt"></span></button>
+      <button class="btn" id="bPrev" data-i18n="prev"></button>
+      <button class="btn" id="bNext"></button>
+    </div>
+  </div>
+  <div data-ctx="free"><p data-i18n="free_hint"></p></div>
+  <div data-ctx="physics"><div class="pills" id="phyPills"></div></div>
+  <div data-ctx="challenge"><div class="pills" id="chPills"></div><strong id="score"></strong></div>
+</section>
+
+<main class="layout">
+  <aside class="card">
+    <h3 data-i18n="tools"></h3>
+    <div class="tools" id="tools"></div>
+    <div class="theory" id="theory"><h4 id="thT"></h4><p id="thX"></p><code id="thF"></code></div>
+  </aside>
+
+  <section class="stage">
+    <div class="bar top">
+      <span data-i18n="stage"></span>
+      <div class="ibtns">
+        <button class="ib on" id="bGrid" data-i18n-title="grid">▦</button>
+        <button class="ib on" id="bGlow" data-i18n-title="glow">✧</button>
+        <button class="ib" id="bUndo" data-i18n-title="undo">↶</button>
+        <button class="ib" id="bClear" data-i18n-title="clear">🗑</button>
+        <button class="ib" id="bFull" data-i18n-title="full">⛶</button>
+      </div>
+    </div>
+    <div class="cv" id="cv">
+      <canvas id="c"></canvas>
+      <div class="hud" id="hud"><b id="hudB"></b><span id="hudM"></span></div>
+    </div>
+    <div class="bar bot">
+      <div class="stats">
+        <span><span data-i18n="s_rays"></span> <b id="sRays">0</b></span>
+        <span><span data-i18n="s_ev"></span> <b id="sEv">0</b></span>
+        <span><span data-i18n="s_det"></span> <b id="sDet">0%</b></span>
+      </div>
+      <span id="coords" style="font-family:monospace;direction:ltr">X: 0 | Y: 0</span>
+    </div>
+  </section>
+
+  <aside class="card insp">
+    <h3><span data-i18n="insp"></span> <span id="selType" style="float:inline-end;color:var(--dim)"></span></h3>
+    <div class="empty" id="inspEmpty" data-i18n="empty"></div>
+    <div id="inspBox" hidden>
+      <div class="g">
+        <div class="lb"><span data-i18n="angle"></span><i id="vAngle"></i></div>
+        <input type="range" id="pAngle" min="-180" max="180" step="1">
+        <div class="rot"><button class="btn" data-rot="-45">-45°</button><button class="btn" data-rot="-15">-15°</button><button class="btn" data-rot="15">+15°</button><button class="btn" data-rot="45">+45°</button></div>
+      </div>
+      <div id="gLaser">
+        <div class="g"><div class="lb"><span data-i18n="light"></span></div>
+          <select id="pLight"><option value="mono" data-i18n="mono"></option><option value="white" data-i18n="white"></option></select></div>
+        <div class="g" id="gWave"><div class="lb"><span data-i18n="wave"></span><i id="vWave"></i></div><input type="range" id="pWave" min="390" max="720"></div>
+        <div class="g"><div class="lb"><span data-i18n="power"></span><i id="vPower"></i></div><input type="range" id="pPower" min="20" max="100"></div>
+        <div class="g"><div class="lb"><span data-i18n="nrays"></span><i id="vRays"></i></div><input type="range" id="pRays" min="1" max="7"></div>
+      </div>
+      <div id="gPrism" class="g"><div class="lb"><span data-i18n="material"></span></div>
+        <select id="pMat"><option value="1.33" data-i18n="water"></option><option value="1.52" data-i18n="crown"></option><option value="1.66" data-i18n="flint"></option><option value="2.42" data-i18n="diamond"></option></select></div>
+      <div id="gLens" class="g"><div class="lb"><span data-i18n="focal"></span><i id="vFocal"></i></div><input type="range" id="pFocal" min="60" max="300"></div>
+      <div class="two"><button class="btn" id="bClone">📋 <span data-i18n="clone"></span></button><button class="btn" id="bDel" style="color:var(--bad)">🗑 <span data-i18n="del"></span></button></div>
+    </div>
+  </aside>
+</main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+'use strict';
+const W = 960, H = 560, DEG = Math.PI / 180;
+// كل العناصر المسطحة: خط الشكل عمودي محلياً (u) والعمود عليه (n) هو محور الدوران 0°
+const LEN = { mirror: 60, screen: 55, blocker: 45, splitter: 42, 'lens-convex': 48, 'lens-concave': 48 };
+const norm = v => { const l = Math.hypot(v.x, v.y) || 1; return { x: v.x / l, y: v.y / l }; };
+const reflect = (d, n) => { const k = 2 * (d.x * n.x + d.y * n.y); return { x: d.x - k * n.x, y: d.y - k * n.y }; };
+
+function wlToRGB(wl) {
+  let r = 0, g = 0, b = 0;
+  if (wl < 440) { r = (440 - wl) / 60; b = 1; }
+  else if (wl < 490) { g = (wl - 440) / 50; b = 1; }
+  else if (wl < 510) { g = 1; b = (510 - wl) / 20; }
+  else if (wl < 580) { r = (wl - 510) / 70; g = 1; }
+  else if (wl < 645) { r = 1; g = (645 - wl) / 65; }
+  else r = 1;
+  const f = wl < 420 ? .35 + .65 * (wl - 380) / 40 : wl > 700 ? .35 + .65 * (750 - wl) / 50 : 1;
+  return `rgb(${Math.round(255 * r * f)},${Math.round(255 * g * f)},${Math.round(255 * b * f)})`;
+}
+
+function prismVerts(o) {
+  const r = o.angle * DEG, c = Math.cos(r), s = Math.sin(r), S = 52;
+  return [[0, -S], [S * .866, S * .5], [-S * .866, S * .5]]
+    .map(([x, y]) => ({ x: o.x + x * c - y * s, y: o.y + x * s + y * c }));
+}
+
+function hitSeg(p, d, a, b) {
+  const ex = b.x - a.x, ey = b.y - a.y, den = d.x * ey - d.y * ex;
+  if (Math.abs(den) < 1e-9) return null;
+  const t = ((a.x - p.x) * ey - (a.y - p.y) * ex) / den;
+  const s = ((a.x - p.x) * d.y - (a.y - p.y) * d.x) / den;
+  return t > 0.01 && s >= 0 && s <= 1 ? { t, s } : null;
+}
+
+function trace(objs, start, dir, wl, pw, res, depth = 0) {
+  let p = { ...start }, d = { ...dir };
+  for (let step = 0; step < 30; step++) {
+    let best = null;
+    for (const o of objs) {
+      if (o.type === 'laser') continue;
+      if (o.type === 'prism') {
+        const v = prismVerts(o);
+        for (let i = 0; i < 3; i++) {
+          const a = v[i], b = v[(i + 1) % 3], h = hitSeg(p, d, a, b);
+          if (h && (!best || h.t < best.t)) best = { ...h, o, a, b };
+        }
+      } else {
+        const L = LEN[o.type], r = o.angle * DEG, u = { x: -Math.sin(r), y: Math.cos(r) };
+        const h = hitSeg(p, d, { x: o.x - u.x * L, y: o.y - u.y * L }, { x: o.x + u.x * L, y: o.y + u.y * L });
+        if (h && (!best || h.t < best.t)) best = { ...h, o, L, n: { x: Math.cos(r), y: Math.sin(r) }, u };
+      }
+    }
+    let tb = 1e9;
+    if (d.x > 0) tb = Math.min(tb, (W - p.x) / d.x); if (d.x < 0) tb = Math.min(tb, -p.x / d.x);
+    if (d.y > 0) tb = Math.min(tb, (H - p.y) / d.y); if (d.y < 0) tb = Math.min(tb, -p.y / d.y);
+    if (!best || tb < best.t) { res.segs.push({ a: p, b: { x: p.x + d.x * tb, y: p.y + d.y * tb }, wl, pw }); return; }
+    const q = { x: p.x + d.x * best.t, y: p.y + d.y * best.t }, o = best.o;
+    res.segs.push({ a: p, b: q, wl, pw });
+    if (o.type === 'screen') { (o._hits = o._hits || []).push({ pos: (best.s - .5) * 2 * best.L, wl }); return; }
+    if (o.type === 'blocker') return;
+    res.events++;
+    if (o.type === 'mirror') d = reflect(d, best.n);
+    else if (o.type === 'splitter') {
+      if (depth < 4) { const r2 = reflect(d, best.n); trace(objs, { x: q.x + r2.x * .6, y: q.y + r2.y * .6 }, r2, wl, pw * .5, res, depth + 1); }
+      pw *= .5;
+    } else if (o.type === 'prism') {
+      const e = norm({ x: best.b.x - best.a.x, y: best.b.y - best.a.y });
+      let out = { x: e.y, y: -e.x };
+      if (out.x * (q.x - o.x) + out.y * (q.y - o.y) < 0) out = { x: -out.x, y: -out.y };
+      const entering = d.x * out.x + d.y * out.y < 0;
+      const N = entering ? out : { x: -out.x, y: -out.y };
+      const n = (o.refractiveIndex || 1.52) + 12000 * (1 / (wl * wl) - 1 / (550 * 550));
+      const eta = entering ? 1 / n : n, cos = -(d.x * N.x + d.y * N.y), k = 1 - eta * eta * (1 - cos * cos);
+      d = k < 0 ? reflect(d, N)
+        : norm({ x: eta * d.x + (eta * cos - Math.sqrt(k)) * N.x, y: eta * d.y + (eta * cos - Math.sqrt(k)) * N.y });
+    } else { // عدسة رقيقة
+      let a = best.n; if (d.x * a.x + d.y * a.y < 0) a = { x: -a.x, y: -a.y };
+      const pp = { x: -a.y, y: a.x }, h = (q.x - o.x) * pp.x + (q.y - o.y) * pp.y;
+      const f = (o.type === 'lens-convex' ? 1 : -1) * (o.focalLength || 150);
+      d = norm({ x: d.x - h / f * pp.x, y: d.y - h / f * pp.y });
+    }
+    p = { x: q.x + d.x * .6, y: q.y + d.y * .6 };
+  }
+}
+
+function simulate(objs) {
+  objs.forEach(o => { if (o.type === 'screen') o._hits = []; });
+  const res = { segs: [], events: 0 };
+  for (const L of objs.filter(o => o.type === 'laser')) {
+    const r = L.angle * DEG, d = { x: Math.cos(r), y: Math.sin(r) }, u = { x: -d.y, y: d.x };
+    const n = L.rays || 1, wls = L.lightType === 'white' ? [410, 450, 490, 530, 580, 620, 670] : [L.wavelength || 650];
+    for (let i = 0; i < n; i++) for (const wl of wls) {
+      const off = (i - (n - 1) / 2) * 14;
+      trace(objs, { x: L.x + d.x * 28 + u.x * off, y: L.y + d.y * 28 + u.y * off }, d, wl, (L.power || 85) / 100, res);
+    }
+  }
+  return res;
+}
+
+
+/* ---------- النصوص (عربي / English) ---------- */
+const L = (ar, en) => ({ ar, en });
+const T = {
+ ar:{title:'مختبر الضوء التفاعلي',sub:'تعلّم البصريات بالمحاكاة الحية',snap:'📷 لقطة',save:'💾 حفظ',open:'📂 فتح',soundOn:'🔊 الصوت',soundOff:'🔇 صامت',lang:'🌐 English',
+  m_learn:'التعلم الموجّه',m_free:'المختبر الحر',m_physics:'دروس الفيزياء',m_challenge:'التحديات',
+  fix:'أصلح المسار',demo:'عرض الحل',demoRun:'جارٍ العرض…',prev:'السابق',next:'التالي ➔',finish:'🏁 إنهاء',
+  free_hint:'أضف الأدوات من اللوحة، اسحبها لتحريكها، واسحب المقبض الدائري لتدويرها. عجلة الفأرة تدوّر العنصر المحدد.',
+  tools:'أدوات المختبر',stage:'منضدة التجارب',grid:'الشبكة',glow:'التوهج',undo:'تراجع',clear:'مسح الكل',full:'ملء الشاشة',
+  s_rays:'مقاطع الأشعة:',s_ev:'التفاعلات:',s_det:'إصابة الكاشف:',insp:'خصائص العنصر',empty:'انقر على أي أداة في المنضدة لتعديل خصائصها.',
+  angle:'زاوية الدوران',light:'نوع الضوء',mono:'ليزر أحادي اللون',white:'ضوء أبيض (طيف كامل)',wave:'الطول الموجي',power:'الشدة',nrays:'عدد الأشعة المتوازية',
+  material:'مادة المنشور (n)',water:'ماء (1.33)',crown:'زجاج تاج (1.52)',flint:'زجاج صوان (1.66)',diamond:'ألماس (2.42)',focal:'البعد البؤري f',clone:'تكرار',del:'حذف',
+  tl:'ليزر',tm:'مرآة',tc:'عدسة محدبة',tv:'عدسة مقعرة',tp:'منشور',ts:'مجزئ حزمة',tsc:'شاشة كشف',tb:'حاجز معتم',
+  guide:'اضبط هنا',step:'الخطوة',of:'من',solved:'✓ أحسنت!',solvedMsg:'تحقق الهدف. انتقل للخطوة التالية.',
+  free:'المختبر الحر',freeMsg:'ابنِ تجربتك بحرية',lesson:'درس',ch:'تحدٍّ',score:'النقاط:',
+  tAdd:'تمت الإضافة',tDel:'تم الحذف',tClone:'تم التكرار',tClear:'تم مسح المنضدة',tSave:'تم حفظ التجربة',tLoad:'تم فتح التجربة',tBad:'ملف غير صالح',tUndo:'لا يوجد ما يُتراجع عنه',tFix:'🪄 ضبط تلقائي…',tAll:'🏆 أكملت كل الخطوات!',tSnap:'تم حفظ اللقطة'},
+ en:{title:'Interactive Optics Lab',sub:'Learn optics through live simulation',snap:'📷 Snapshot',save:'💾 Save',open:'📂 Open',soundOn:'🔊 Sound',soundOff:'🔇 Muted',lang:'🌐 العربية',
+  m_learn:'Guided Tutorial',m_free:'Free Sandbox',m_physics:'Physics Lessons',m_challenge:'Challenges',
+  fix:'Auto-fix path',demo:'Show solution',demoRun:'Running…',prev:'Previous',next:'Next ➔',finish:'🏁 Finish',
+  free_hint:'Add instruments from the panel, drag to move, drag the round handle to rotate. Mouse wheel rotates the selection.',
+  tools:'Instruments',stage:'Experiment Bench',grid:'Grid',glow:'Glow',undo:'Undo',clear:'Clear all',full:'Fullscreen',
+  s_rays:'Ray segments:',s_ev:'Interactions:',s_det:'Detector hit:',insp:'Inspector',empty:'Click any instrument on the bench to edit its properties.',
+  angle:'Rotation angle',light:'Light type',mono:'Monochromatic laser',white:'White light (full spectrum)',wave:'Wavelength',power:'Intensity',nrays:'Parallel rays',
+  material:'Prism material (n)',water:'Water (1.33)',crown:'Crown glass (1.52)',flint:'Flint glass (1.66)',diamond:'Diamond (2.42)',focal:'Focal length f',clone:'Duplicate',del:'Delete',
+  tl:'Laser',tm:'Mirror',tc:'Convex lens',tv:'Concave lens',tp:'Prism',ts:'Beam splitter',tsc:'Detector',tb:'Blocker',
+  guide:'Set here',step:'Step',of:'of',solved:'✓ Well done!',solvedMsg:'Goal reached. Move on to the next step.',
+  free:'Free Sandbox',freeMsg:'Build your own experiment',lesson:'Lesson',ch:'Challenge',score:'Score:',
+  tAdd:'Instrument added',tDel:'Deleted',tClone:'Duplicated',tClear:'Bench cleared',tSave:'Experiment saved',tLoad:'Experiment loaded',tBad:'Invalid file',tUndo:'Nothing to undo',tFix:'🪄 Auto-aligning…',tAll:'🏆 All steps completed!',tSnap:'Snapshot saved'}
+};
+const TOOLS = [['laser','🔴','tl'],['mirror','🪞','tm'],['lens-convex','🔍','tc'],['lens-concave','🔎','tv'],['prism','🔺','tp'],['splitter','🔀','ts'],['screen','🎯','tsc'],['blocker','⬛','tb']];
+const TYPES = TOOLS.map(t => t[0]);
+
+/* ---------- التجارب ---------- */
+let uid = 0;
+const mk = (type, x, y, angle = 0, o = {}) => ({ id: 'o' + (++uid), type, x, y, angle, lightType: 'mono', wavelength: 650, power: 85, rays: 1, refractiveIndex: 1.52, focalLength: 150, ...o });
+const spread = s => { const p = s._hits.map(h => h.pos); return Math.max(...p) - Math.min(...p); };
+const scr = o => o.filter(x => x.type === 'screen');
+const allLit = o => scr(o).length > 0 && scr(o).every(s => s._hits.length > 0);
+const rainbow = o => scr(o).some(s => new Set(s._hits.map(h => h.wl)).size >= 6 && spread(s) > 14);
+const focus = o => scr(o).some(s => s._hits.length >= 3 && spread(s) < 8);
+const prismSetup = (y, a) => [mk('laser', 110, y, 0, { lightType: 'white', power: 95 }), mk('prism', 400, y, a, { key: 'p', refractiveIndex: 1.62 }), mk('screen', 632, y + 270, 90)];
+const lensSetup = (f, sx, n) => [mk('laser', 110, 280, 0, { wavelength: 520, rays: n }), mk('lens-convex', 380, 280, 0, { key: 'f', focalLength: f }), mk('screen', sx, 280, 0)];
+
+const TUT = [
+ { t: L('قانون الانعكاس', 'Law of Reflection'), d: L('دوّر المرآة حتى ينعكس شعاع الليزر نحو الكاشف العلوي. (الزاوية الصحيحة 45°)', 'Rotate the mirror so the laser reflects into the top detector. (Correct angle: 45°)'),
+   th: { t: L('قانون الانعكاس', 'Law of Reflection'), x: L('زاوية السقوط تساوي زاوية الانعكاس مقيسة من العمود على السطح.', 'The angle of incidence equals the angle of reflection, measured from the surface normal.'), f: 'θ₁ = θ₂' },
+   setup: () => [mk('laser', 120, 364), mk('mirror', 460, 364, 10, { key: 'm' }), mk('screen', 460, 110, 90)], goal: { m: { angle: 45 } }, ok: allLit },
+ { t: L('المنشور وقوس قزح', 'Prism & Rainbow'), d: L('دوّر المنشور حتى يتحلل الضوء الأبيض إلى ألوانه على الشاشة السفلية.', 'Rotate the prism so white light splits into its colors on the lower screen.'),
+   th: { t: L('تشتت الضوء', 'Dispersion'), x: L('معامل الانكسار أكبر للأطوال الموجية القصيرة، فينحرف البنفسجي أكثر من الأحمر.', 'Refractive index is larger for short wavelengths, so violet bends more than red.'), f: 'n(λ) ≈ n₀ + B/λ²' },
+   setup: () => prismSetup(250, -10), goal: { p: { angle: 16 } }, ok: rainbow },
+ { t: L('العدسة المحدبة', 'Convex Lens'), d: L('اضبط البعد البؤري للعدسة (150) لتتجمع الأشعة في نقطة واحدة على الشاشة.', 'Set the lens focal length (150) so all rays converge to one point on the screen.'),
+   th: { t: L('البؤرة', 'Focal Point'), x: L('تجمع العدسة المحدبة الأشعة المتوازية عند بعد بؤري f.', 'A convex lens focuses parallel rays at distance f.'), f: '1/f = 1/dₒ + 1/dᵢ' },
+   setup: () => lensSetup(230, 530, 5), goal: { f: { focalLength: 150 } }, ok: focus },
+ { t: L('مجزئ الحزمة', 'Beam Splitter'), d: L('يُمرّر المجزئ 50% ويعكس 50%. دوّر المرآة العلوية لإضاءة الكاشفين معاً.', 'The splitter passes 50% and reflects 50%. Rotate the top mirror to light both detectors.'),
+   th: { t: L('تقسيم السعة', 'Amplitude Splitting'), x: L('يقسم المجزئ الحزمة إلى مسارين بشدة متساوية.', 'A beam splitter divides a beam into two paths of equal intensity.'), f: 'I = I_t + I_r' },
+   setup: () => [mk('laser', 100, 336), mk('splitter', 380, 336, 45), mk('mirror', 380, 130, 0, { key: 'm' }), mk('screen', 840, 130, 0), mk('screen', 840, 336, 0)], goal: { m: { angle: 45 } }, ok: allLit }
+];
+const PHY = [
+ { p: L('🪞 الانعكاس', '🪞 Reflection'), th: TUT[0].th, setup: () => [mk('laser', 120, 400, -30, { wavelength: 532 }), mk('mirror', 480, 270, 15), mk('screen', 820, 130, 0)] },
+ { p: L('💎 انكسار سنيل', '💎 Snell’s Law'), th: { t: L('قانون سنيل', 'Snell’s Law'), x: L('ينحرف الضوء عند عبور وسطين مختلفين في معامل الانكسار.', 'Light bends when crossing between media of different refractive index.'), f: 'n₁·sinθ₁ = n₂·sinθ₂' },
+   setup: () => [mk('laser', 110, 250, 0, { wavelength: 488 }), mk('prism', 400, 250, 16, { refractiveIndex: 1.66 })] },
+ { p: L('🌈 التشتت', '🌈 Dispersion'), th: TUT[1].th, setup: () => prismSetup(250, 16) },
+ { p: L('🔍 البؤرة', '🔍 Focal point'), th: TUT[2].th, setup: () => lensSetup(140, 520, 5) },
+ { p: L('⚓ الانعكاس الكلي', '⚓ Total reflection'), th: { t: L('الانعكاس الكلي الداخلي', 'Total Internal Reflection'), x: L('إذا تجاوزت زاوية السقوط الزاوية الحرجة انعكس الضوء كلياً داخل الوسط (أساس الألياف الضوئية).', 'Beyond the critical angle light is fully reflected inside the medium (basis of optical fibers).'), f: 'θc = arcsin(n₂/n₁)' },
+   setup: () => [mk('laser', 190, 112, 30, { power: 95 }), mk('prism', 480, 280, 0, { refractiveIndex: 2.42 })] }
+];
+const CH = [
+ { p: L('1: التسديد', '1: Aim'), m: L('دوّر الليزر ليصيب الكاشف.', 'Rotate the laser to hit the detector.'), setup: () => [mk('laser', 140, 280, 38), mk('screen', 800, 280, 0)], ok: allLit },
+ { p: L('2: البيريسكوب', '2: Periscope'), m: L('دوّر المرآتين 45° ليلتف الشعاع إلى الكاشف.', 'Rotate both mirrors to 45° to route the beam to the detector.'), setup: () => [mk('laser', 120, 430), mk('mirror', 300, 430), mk('mirror', 300, 150), mk('blocker', 560, 430), mk('screen', 820, 150, 0)], ok: allLit },
+ { p: L('3: قوس قزح', '3: Rainbow'), m: L('دوّر المنشور لتحصل على الطيف على الكاشف.', 'Rotate the prism to land the spectrum on the detector.'), setup: () => prismSetup(200, 0), ok: rainbow },
+ { p: L('4: التبئير', '4: Focus'), m: L('اضبط البعد البؤري ليتجمع الضوء على الشاشة.', 'Tune the focal length so light focuses on the screen.'), setup: () => lensSetup(120, 620, 7), ok: focus },
+ { p: L('5: المتاهة', '5: Splitter maze'), m: L('دوّر المجزئ والمرآة لإضاءة الكاشفين معاً.', 'Rotate splitter and mirror to light both detectors.'), setup: () => [mk('laser', 100, 336), mk('splitter', 300, 336, 0), mk('mirror', 300, 130), mk('screen', 840, 130, 0), mk('screen', 840, 336, 0)], ok: allLit }
+];
+
+/* ---------- الحالة ---------- */
+const $ = id => document.getElementById(id);
+const S = { mode: 'learn', lang: 'ar', sound: true, grid: true, glow: true, objs: [], sel: null, hist: [], goal: null, check: null, step: 0, lesson: 0, level: 0, solved: false, busy: false, anim: 0, done: {}, drag: null, hud: null };
+const tx = o => o[S.lang], t = k => T[S.lang][k];
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const cv = $('c'), ctx = cv.getContext('2d');
+let view = { k: 1, dpr: 1 }, tick = 0, last = { segs: [], events: 0 };
+
+/* ---------- صوت وإشعارات ---------- */
+let ac = null;
+function beep(f, d = .08, type = 'sine', delay = 0) {
+  if (!S.sound) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + delay;
+    o.type = type; o.frequency.value = f; g.gain.setValueAtTime(.05, s); g.gain.exponentialRampToValueAtTime(.001, s + d);
+    o.connect(g); g.connect(ac.destination); o.start(s); o.stop(s + d);
+  } catch (e) {}
+}
+const click = () => beep(440, .05);
+const winSound = () => [523, 659, 784, 1047].forEach((f, i) => beep(f, .25, 'sine', i * .07));
+let toastTimer;
+function toast(m) { const e = $('toast'); e.textContent = m; e.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => e.classList.remove('on'), 2200); }
+
+/* ---------- سجل التراجع ---------- */
+const snapJSON = () => JSON.stringify(S.objs, (k, v) => k === '_hits' ? undefined : v);
+const snap = () => { S.hist.push(snapJSON()); if (S.hist.length > 40) S.hist.shift(); };
+function undo() {
+  if (!S.hist.length) return toast(t('tUndo'));
+  S.objs = JSON.parse(S.hist.pop()); if (!S.objs.find(o => o.id === S.sel)) S.sel = null;
+  syncInsp(); click();
+}
+
+/* ---------- تحميل التجارب ---------- */
+function load(objs, goal, check) {
+  S.anim++; S.busy = false; S.hist = []; S.solved = false;
+  S.objs = objs; S.goal = goal || null; S.check = check || null;
+  const gk = goal && Object.keys(goal)[0];
+  S.sel = (gk && objs.find(o => o.key === gk) || objs[0] || {}).id || null;
+  renderCtx(); syncInsp();
+}
+function setMode(mode) {
+  S.mode = mode;
+  document.querySelectorAll('.mode').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+  if (mode === 'learn') loadStep(S.step);
+  else if (mode === 'free') load([mk('laser', 140, 280)]);
+  else if (mode === 'physics') loadLesson(S.lesson);
+  else loadLevel(S.level);
+  click();
+}
+function loadStep(i) { S.step = clamp(i, 0, TUT.length - 1); const s = TUT[S.step]; load(s.setup(), s.goal, s.ok); }
+function loadLesson(i) { S.lesson = i; load(PHY[i].setup()); }
+function loadLevel(i) { S.level = i; load(CH[i].setup(), null, CH[i].ok); }
+
+/* ---------- الواجهة النصية ---------- */
+function setHud(badge, msg, ok) { S.hud = { badge, msg, ok }; $('hudB').textContent = badge; $('hudM').textContent = msg; $('hud').classList.toggle('ok', !!ok); }
+function renderCtx() {
+  document.querySelectorAll('[data-ctx]').forEach(e => e.classList.toggle('on', e.dataset.ctx === S.mode));
+  const th = S.mode === 'learn' ? TUT[S.step].th : S.mode === 'physics' ? PHY[S.lesson].th : null;
+  $('theory').style.display = th ? '' : 'none';
+  if (th) { $('thT').textContent = '💡 ' + tx(th.t); $('thX').textContent = tx(th.x); $('thF').textContent = th.f; }
+  if (S.mode === 'learn') {
+    const s = TUT[S.step], last = S.step === TUT.length - 1;
+    $('tTitle').textContent = `${t('step')} ${S.step + 1} ${t('of')} ${TUT.length}: ${tx(s.t)}`; $('tDesc').textContent = tx(s.d);
+    $('dots').innerHTML = TUT.map((_, i) => `<span class="dot ${i === S.step ? 'on' : i < S.step ? 'done' : ''}"></span>`).join('');
+    $('bNext').textContent = last ? t('finish') : t('next'); $('bPrev').disabled = S.step === 0;
+    $('demoTxt').textContent = S.busy ? t('demoRun') : t('demo');
+    S.solved ? setHud(t('solved'), t('solvedMsg'), true) : setHud(`${t('step')} ${S.step + 1}`, tx(s.d), false);
+  } else if (S.mode === 'free') setHud(t('free'), t('freeMsg'), false);
+  else if (S.mode === 'physics') setHud(t('lesson') + ' ' + (S.lesson + 1), tx(PHY[S.lesson].th.t), false);
+  else {
+    S.solved ? setHud(t('solved'), tx(CH[S.level].m), true) : setHud(`${t('ch')} ${S.level + 1}`, tx(CH[S.level].m), false);
+    $('score').textContent = `${t('score')} ${Object.keys(S.done).length * 100}`;
+  }
+  $('phyPills').innerHTML = PHY.map((p, i) => `<button class="pill ${i === S.lesson ? 'on' : ''}" data-i="${i}">${tx(p.p)}</button>`).join('');
+  $('chPills').innerHTML = CH.map((p, i) => `<button class="pill ${S.done[i] ? 'done' : i === S.level ? 'on' : ''}" data-i="${i}">${S.done[i] ? '✓ ' : ''}${tx(p.p)}</button>`).join('');
+}
+function applyLang() {
+  const d = document.documentElement; d.lang = S.lang; d.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-i18n]').forEach(e => e.textContent = t(e.dataset.i18n));
+  document.querySelectorAll('[data-i18n-title]').forEach(e => e.title = t(e.dataset.i18nTitle));
+  $('bSound').textContent = S.sound ? t('soundOn') : t('soundOff'); $('bLang').textContent = t('lang');
+  $('tools').innerHTML = TOOLS.map(([k, e, n]) => `<button class="tool" data-tool="${k}"><span>${e}</span>${t(n)}</button>`).join('');
+  document.title = t('title') + ' | Light Bender';
+  renderCtx(); syncInsp();
+}
+
+/* ---------- المفتش ---------- */
+const sel = () => S.objs.find(o => o.id === S.sel);
+function syncInsp() {
+  const o = sel(); $('inspEmpty').hidden = !!o; $('inspBox').hidden = !o; $('selType').textContent = o ? o.type.toUpperCase() : '';
+  if (!o) return;
+  $('pAngle').value = Math.round(o.angle); $('vAngle').textContent = Math.round(o.angle) + '°';
+  $('gLaser').hidden = o.type !== 'laser'; $('gPrism').hidden = o.type !== 'prism'; $('gLens').hidden = !o.type.startsWith('lens');
+  $('pLight').value = o.lightType; $('gWave').hidden = o.lightType === 'white';
+  $('pWave').value = o.wavelength; $('vWave').textContent = Math.round(o.wavelength) + ' nm';
+  $('pPower').value = o.power; $('vPower').textContent = o.power + '%';
+  $('pRays').value = o.rays; $('vRays').textContent = o.rays;
+  $('pMat').value = String(o.refractiveIndex);
+  $('pFocal').value = Math.round(o.focalLength); $('vFocal').textContent = Math.round(o.focalLength) + ' px';
+}
+const bindRange = (id, fn) => { const e = $(id); e.addEventListener('pointerdown', snap); e.addEventListener('input', () => { const o = sel(); if (o) { fn(o, +e.value); syncInsp(); } }); };
+bindRange('pAngle', (o, v) => o.angle = v); bindRange('pWave', (o, v) => o.wavelength = v); bindRange('pPower', (o, v) => o.power = v);
+bindRange('pRays', (o, v) => o.rays = v); bindRange('pFocal', (o, v) => o.focalLength = v);
+$('pLight').onchange = e => { const o = sel(); if (o) { snap(); o.lightType = e.target.value; syncInsp(); } };
+$('pMat').onchange = e => { const o = sel(); if (o) { snap(); o.refractiveIndex = +e.target.value; syncInsp(); } };
+function rotate(d) { const o = sel(); if (!o) return; snap(); o.angle = ((o.angle + d + 540) % 360) - 180; syncInsp(); click(); }
+document.querySelectorAll('[data-rot]').forEach(b => b.onclick = () => rotate(+b.dataset.rot));
+$('bClone').onclick = () => { const o = sel(); if (!o) return; snap(); const c = { ...o, id: 'o' + (++uid), key: undefined, x: clamp(o.x + 36, 30, W - 30), y: clamp(o.y + 36, 30, H - 30) }; S.objs.push(c); S.sel = c.id; syncInsp(); toast(t('tClone')); };
+$('bDel').onclick = () => { if (!S.sel) return; snap(); S.objs = S.objs.filter(o => o.id !== S.sel); S.sel = null; syncInsp(); toast(t('tDel')); };
+
+/* ---------- الإضافة والسحب ---------- */
+$('tools').addEventListener('click', e => {
+  const b = e.target.closest('[data-tool]'); if (!b) return;
+  snap(); const n = S.objs.length;
+  const o = mk(b.dataset.tool, 300 + (n % 6) * 60, 160 + (n % 5) * 55, b.dataset.tool === 'mirror' ? 45 : 0);
+  S.objs.push(o); S.sel = o.id; syncInsp(); beep(660, .08); toast(t('tAdd'));
+});
+function pos(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; }
+const radius = o => o.type === 'prism' ? 50 : o.type === 'laser' ? 32 : (LEN[o.type] || 40);
+function pick(p) { for (let i = S.objs.length - 1; i >= 0; i--) { const o = S.objs[i]; if (Math.hypot(p.x - o.x, p.y - o.y) <= radius(o)) return o; } return null; }
+const handleHit = (p, o) => o && Math.hypot(p.x - (o.x + Math.cos(o.angle * DEG) * 62), p.y - (o.y + Math.sin(o.angle * DEG) * 62)) < 16;
+cv.addEventListener('pointerdown', e => {
+  const p = pos(e), cur = sel();
+  if (handleHit(p, cur)) S.drag = { o: cur, rot: true, moved: false };
+  else { const o = pick(p); if (o) { S.sel = o.id; S.drag = { o, rot: false, dx: p.x - o.x, dy: p.y - o.y, moved: false }; } else S.sel = null; }
+  if (S.drag) cv.setPointerCapture(e.pointerId); syncInsp();
+});
+cv.addEventListener('pointermove', e => {
+  const p = pos(e); $('coords').textContent = `X: ${Math.round(p.x)} | Y: ${Math.round(p.y)}`;
+  const d = S.drag; if (!d) { cv.style.cursor = handleHit(p, sel()) ? 'grab' : pick(p) ? 'move' : 'default'; return; }
+  if (!d.moved) { snap(); d.moved = true; }
+  if (d.rot) d.o.angle = Math.round(Math.atan2(p.y - d.o.y, p.x - d.o.x) / DEG);
+  else { d.o.x = clamp(p.x - d.dx, 20, W - 20); d.o.y = clamp(p.y - d.dy, 20, H - 20); }
+  syncInsp();
+});
+const endDrag = () => { S.drag = null; };
+cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+cv.addEventListener('wheel', e => { const o = sel(); if (o && Math.hypot(pos(e).x - o.x, pos(e).y - o.y) < 90) { e.preventDefault(); rotate(e.deltaY > 0 ? 5 : -5); } }, { passive: false });
+document.addEventListener('keydown', e => {
+  if (/INPUT|SELECT/.test(e.target.tagName)) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+  else if (e.key === 'Delete' || e.key === 'Backspace') $('bDel').click();
+  else if (e.key.toLowerCase() === 'r') rotate(15);
+});
+
+/* ---------- المرشد: ضبط تلقائي وعرض حي ---------- */
+function tween(fn, ms, done) { const id = ++S.anim, t0 = performance.now(); (function f(now) { if (id !== S.anim) return; const k = clamp((now - t0) / ms, 0, 1); fn(k); syncInsp(); if (k < 1) requestAnimationFrame(f); else done && done(); })(t0); }
+function goalEntries() { return Object.entries(S.goal || {}).map(([k, props]) => [S.objs.find(o => o.key === k), props]).filter(([o]) => o); }
+$('bFix').onclick = () => {
+  const ge = goalEntries(); if (!ge.length || S.busy) return;
+  snap(); toast(t('tFix')); beep(500, .25);
+  const from = ge.map(([o, p]) => Object.keys(p).map(k => o[k]));
+  tween(k => { const e = 1 - Math.pow(1 - k, 3); ge.forEach(([o, p], i) => Object.keys(p).forEach((key, j) => o[key] = from[i][j] + (p[key] - from[i][j]) * e)); }, 900);
+};
+$('bDemo').onclick = () => {
+  const ge = goalEntries(); if (!ge.length || S.busy) return;
+  S.busy = true; renderCtx(); beep(500, .25);
+  tween(k => ge.forEach(([o, p]) => Object.keys(p).forEach(key => o[key] = p[key] + Math.sin(k * Math.PI * 2) * (key === 'angle' ? 35 : 70))), 3500,
+    () => { ge.forEach(([o, p]) => Object.assign(o, p)); S.busy = false; renderCtx(); });
+};
+$('bPrev').onclick = () => loadStep(S.step - 1);
+$('bNext').onclick = () => { if (S.step < TUT.length - 1) loadStep(S.step + 1); else { toast(t('tAll')); winSound(); } };
+$('phyPills').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { loadLesson(+b.dataset.i); click(); } };
+$('chPills').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { loadLevel(+b.dataset.i); click(); } };
+document.querySelectorAll('.mode').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+
+/* ---------- الرسم ---------- */
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function drawObj(o) {
+  const on = o.id === S.sel;
+  ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.angle * DEG);
+  if (on) {
+    ctx.strokeStyle = '#4cc9f0'; ctx.lineWidth = 1.2; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.arc(0, 0, 62, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#4cc9f0'; ctx.beginPath(); ctx.arc(62, 0, 7, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+  ctx.lineWidth = 2;
+  switch (o.type) {
+    case 'laser': {
+      const col = o.lightType === 'white' ? '#fff' : wlToRGB(o.wavelength);
+      ctx.fillStyle = '#1a2438'; ctx.strokeStyle = on ? '#4cc9f0' : '#64748b'; rr(-24, -14, 48, 28, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#0a0f1a'; ctx.fillRect(18, -8, 8, 16);
+      ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 10; ctx.beginPath(); ctx.arc(-6, 0, 5, 0, 7); ctx.fill(); break; }
+    case 'mirror':
+      ctx.fillStyle = '#334155'; ctx.fillRect(-7, -60, 6, 120);
+      ctx.strokeStyle = '#cfe9ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, -60); ctx.lineTo(0, 60); ctx.stroke(); break;
+    case 'screen': {
+      const hit = o._hits && o._hits.length;
+      ctx.fillStyle = hit ? '#0d4d36' : '#1a2438'; ctx.strokeStyle = hit ? '#3ddc97' : '#64748b'; ctx.lineWidth = 2.5;
+      ctx.fillRect(-5, -55, 10, 110); ctx.strokeRect(-5, -55, 10, 110);
+      (o._hits || []).forEach(h => { ctx.fillStyle = wlToRGB(h.wl); ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 12; ctx.beginPath(); ctx.arc(0, h.pos, 4, 0, 7); ctx.fill(); }); break; }
+    case 'blocker': ctx.fillStyle = '#05080f'; ctx.strokeStyle = on ? '#4cc9f0' : '#475569'; ctx.fillRect(-8, -45, 16, 90); ctx.strokeRect(-8, -45, 16, 90); break;
+    case 'splitter': ctx.fillStyle = 'rgba(124,92,255,.35)'; ctx.strokeStyle = '#a78bfa'; ctx.fillRect(-5, -42, 10, 84); ctx.strokeRect(-5, -42, 10, 84); break;
+    case 'prism': {
+      const S0 = 52; ctx.beginPath(); ctx.moveTo(0, -S0); ctx.lineTo(S0 * .866, S0 / 2); ctx.lineTo(-S0 * .866, S0 / 2); ctx.closePath();
+      ctx.fillStyle = 'rgba(76,201,240,.18)'; ctx.fill(); ctx.strokeStyle = on ? '#4cc9f0' : 'rgba(255,255,255,.8)'; ctx.lineWidth = 2.4; ctx.stroke(); break; }
+    default: // عدسات
+      ctx.beginPath();
+      if (o.type === 'lens-convex') { ctx.moveTo(0, -48); ctx.quadraticCurveTo(20, 0, 0, 48); ctx.quadraticCurveTo(-20, 0, 0, -48); }
+      else { ctx.moveTo(-11, -48); ctx.lineTo(11, -48); ctx.quadraticCurveTo(3, 0, 11, 48); ctx.lineTo(-11, 48); ctx.quadraticCurveTo(-3, 0, -11, -48); }
+      ctx.fillStyle = 'rgba(76,201,240,.2)'; ctx.fill(); ctx.strokeStyle = on ? '#4cc9f0' : '#7dd3fc'; ctx.stroke();
+  }
+  ctx.restore();
+}
+function render() {
+  const { k, dpr } = view, w = cv.width, h = cv.height;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#070d19'; ctx.fillRect(0, 0, w, h);
+  ctx.setTransform(k * dpr, 0, 0, k * dpr, 0, 0);
+  if (S.grid) { ctx.strokeStyle = 'rgba(76,201,240,.07)'; ctx.lineWidth = 1; ctx.beginPath(); for (let x = 0; x <= W; x += 40) { ctx.moveTo(x, 0); ctx.lineTo(x, H); } for (let y = 0; y <= H; y += 40) { ctx.moveTo(0, y); ctx.lineTo(W, y); } ctx.stroke(); }
+  const ge = S.mode === 'learn' && !S.solved ? goalEntries()[0] : null;
+  if (ge) {
+    const o = ge[0], r = 70 + Math.sin(tick * .06) * 4;
+    ctx.save(); ctx.strokeStyle = '#ffb454'; ctx.fillStyle = 'rgba(255,180,84,.08)'; ctx.setLineDash([6, 6]); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(o.x, o.y, r, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#ffb454'; ctx.font = '600 12px system-ui'; ctx.textAlign = 'center'; ctx.fillText(t('guide'), o.x, o.y - r - 8); ctx.restore();
+  }
+  last = simulate(S.objs);
+  ctx.lineCap = 'round';
+  for (const s of last.segs) {
+    const c = wlToRGB(s.wl); ctx.strokeStyle = c;
+    if (S.glow) { ctx.globalAlpha = .2 * s.pw; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(s.a.x, s.a.y); ctx.lineTo(s.b.x, s.b.y); ctx.stroke(); }
+    ctx.globalAlpha = .95 * s.pw; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(s.a.x, s.a.y); ctx.lineTo(s.b.x, s.b.y); ctx.stroke();
+  }
+  ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+  S.objs.forEach(drawObj);
+}
+function updateStats() {
+  const sc = scr(S.objs), lit = sc.filter(s => s._hits.length).length;
+  $('sRays').textContent = last.segs.length; $('sEv').textContent = last.events;
+  $('sDet').textContent = sc.length ? Math.round(lit / sc.length * 100) + '%' : '—'; $('sDet').style.color = sc.length && lit === sc.length ? 'var(--ok)' : '';
+  if (!S.check || (S.mode !== 'learn' && S.mode !== 'challenge')) return;
+  const ok = !!S.check(S.objs);
+  if (ok === S.solved) return;
+  S.solved = ok;
+  if (ok) {
+    winSound(); toast(t('solved'));
+    if (S.mode === 'challenge') S.done[S.level] = true;
+    $('bNext').classList.add('hl');
+  } else $('bNext').classList.remove('hl');
+  renderCtx();
+}
+function loop() { tick++; render(); if (tick % 4 === 0) updateStats(); requestAnimationFrame(loop); }
+
+function resize() {
+  const r = $('cv').getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  view = { k: r.width / W, dpr }; cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+}
+new ResizeObserver(resize).observe($('cv'));
+
+/* ---------- الشريط العلوي ---------- */
+$('bSound').onclick = () => { S.sound = !S.sound; $('bSound').textContent = S.sound ? t('soundOn') : t('soundOff'); click(); };
+$('bLang').onclick = () => { S.lang = S.lang === 'ar' ? 'en' : 'ar'; applyLang(); click(); };
+$('bSnap').onclick = () => { render(); const a = document.createElement('a'); a.download = 'light-bender.png'; a.href = cv.toDataURL('image/png'); a.click(); toast(t('tSnap')); };
+$('bSave').onclick = () => {
+  const blob = new Blob([JSON.stringify({ app: 'light-bender', version: 3, objects: JSON.parse(snapJSON()) }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'light-bender-experiment.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); toast(t('tSave'));
+};
+$('bOpen').onclick = () => $('file').click();
+$('file').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text()); if (!Array.isArray(d.objects)) throw 0;
+    const objs = d.objects.filter(o => o && TYPES.includes(o.type)).slice(0, 60).map(o => mk(o.type, clamp(+o.x || 0, 0, W), clamp(+o.y || 0, 0, H), clamp(+o.angle || 0, -180, 180), {
+      lightType: o.lightType === 'white' ? 'white' : 'mono', wavelength: clamp(+o.wavelength || 650, 390, 720), power: clamp(+o.power || 85, 20, 100),
+      rays: clamp(Math.round(+o.rays || 1), 1, 7), refractiveIndex: clamp(+o.refractiveIndex || 1.52, 1.2, 2.5), focalLength: clamp(+o.focalLength || 150, 60, 300) }));
+    S.mode = 'free'; document.querySelectorAll('.mode').forEach(b => b.classList.toggle('on', b.dataset.mode === 'free'));
+    load(objs); winSound(); toast(t('tLoad'));
+  } catch (err) { toast(t('tBad')); }
+};
+$('bGrid').onclick = e => { S.grid = !S.grid; e.currentTarget.classList.toggle('on', S.grid); };
+$('bGlow').onclick = e => { S.glow = !S.glow; e.currentTarget.classList.toggle('on', S.glow); };
+$('bUndo').onclick = undo;
+$('bClear').onclick = () => { snap(); S.objs = []; S.sel = null; S.goal = null; syncInsp(); toast(t('tClear')); };
+$('bFull').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+
+/* ---------- البدء ---------- */
+applyLang(); resize(); loadStep(0); loop();
+})();
+</script>
+</body>
+</html>
