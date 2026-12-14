@@ -30,6 +30,8 @@ const ALLOWED_STATUSES = new Set(['live', 'scheduled']);
 const EXPERIMENT_ID_PATTERN = /^\d{3,4}-[a-z0-9-]+$/;
 const ARABIC_PATTERN = /[\u0600-\u06FF]/;
 const LATIN_PATTERN = /[A-Za-z]/;
+const HTML_PATH_PATTERN = /^\/experiments\/[a-z0-9/_-]+\.html$/;
+const NATIVE_EXPERIMENT_ID = '001-black-hole';
 
 function readCatalog() {
   return JSON.parse(fs.readFileSync(CATALOG_FILE, 'utf8'));
@@ -99,13 +101,24 @@ test('every record carries valid taxonomy and a bilingual EN/AR copy', () => {
   }
 });
 
-test('exactly one experiment is live (Lab 01) and the rest are scheduled', () => {
+test('the native lab stays live and every other live experiment ships a verified htmlPath', () => {
   const catalog = readCatalog();
   const live = catalog.filter((record) => record.status === 'live');
 
-  assert.equal(live.length, 1, 'expected exactly one live experiment');
-  assert.equal(live[0].id, '001-black-hole');
-  assert.equal(live[0].htmlPath, undefined, 'the native lab must not declare an htmlPath');
+  assert.ok(live.length >= 1, 'at least one experiment must be live');
+
+  const native = live.find((record) => record.id === NATIVE_EXPERIMENT_ID);
+  assert.ok(native, `the native lab ${NATIVE_EXPERIMENT_ID} must stay live`);
+  assert.equal(native.htmlPath, undefined, 'the native lab must not declare an htmlPath');
+
+  for (const record of live) {
+    if (record.id === NATIVE_EXPERIMENT_ID) continue;
+    assert.match(
+      record.htmlPath ?? '',
+      HTML_PATH_PATTERN,
+      `${record.id}: a published experiment must declare a verified htmlPath`
+    );
+  }
 });
 
 test('governance-check passes on the current repository', () => {
@@ -147,9 +160,8 @@ test('activate-experiment rejects malformed ids and path traversal attempts', ()
   assert.equal(snapshotCatalog(), before, 'catalog must not be mutated by rejected attempts');
 
   const catalog = readCatalog();
-  assert.equal(
-    catalog.filter((record) => record.status === 'live').length,
-    1,
+  assert.ok(
+    catalog.filter((record) => record.status === 'live').length >= 1,
     'no experiment may be activated by a rejected attempt'
   );
 });
