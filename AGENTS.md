@@ -1,0 +1,126 @@
+# AGENTS.md — Interactive Lab
+
+Operating manual for any AI agent (or human) working in this repository.
+
+> Full decision log, pipeline state and next steps live in the **private** vault:
+> `Nezarabdluah/REDACTED_PRIVATE_REPOSITORY` → `HANDOFF.md`.
+
+## What this is
+
+A public, open-source gallery of 30 interactive browser experiments (Season 01).
+`001-black-hole` is a **native React/Three.js canvas**; `002`…`030` are **standalone
+HTML files** served from `public/experiments/<id>/index.html`.
+
+- Arabic-first UI with full English parity (`Language = 'ar' | 'en'`).
+- Free forever hosting on **Cloudflare Pages** (unlimited bandwidth).
+
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Vite dev server on `:3000` |
+| `npm run check` | **The gate**: governance → tests → typecheck → build |
+| `npm run verify:governance` | Security + catalog checks only |
+| `npm test` | Node built-in test runner (`tests/*.test.mjs`) |
+| `npm run typecheck` | `tsc --noEmit` (also aliased as `npm run lint`) |
+| `npm run build` | Production build → `dist/` |
+| `npm run activate:lab -- <id>` | Flip one experiment to `live` + set its `htmlPath` |
+
+Node version is pinned by `.nvmrc` (22). CI reads it via `actions/setup-node`.
+
+## Repository layout
+
+```
+src/domain/experiments.catalog.json   ← source of truth: 30 records, bilingual copy
+src/domain/experiments.ts             ← types + selectors (does NOT get edited by activation)
+scripts/activate-experiment.mjs       ← JSON.parse/JSON.stringify only, never regex
+scripts/governance-check.mjs          ← the gate implementation
+public/experiments/<id>/index.html    ← one folder per published experiment
+tests/catalog-and-governance.test.mjs ← regression tests for the above
+```
+
+**`activate:lab` rewrites `experiments.catalog.json` only** (sets `status: 'live'`
+and `htmlPath: '/experiments/<id>/index.html'`). Commit that file, not `experiments.ts`.
+
+## Governance rules (enforced, do not weaken)
+
+- Catalog must stay a valid JSON array of **exactly 30** records.
+- Every record: unique `id`/`day`, bilingual EN+AR copy, known `track`/`platform`/`status`.
+- `001-black-hole` must always be `live` and must **never** declare an `htmlPath`.
+- Every other `live` record **must** declare a verified `htmlPath`.
+- Published HTML: lowercase ASCII paths only, ≤ 2 MB, no secret leaks, no `http://`
+  scripts, external scripts only from the allow-listed CDNs.
+
+> **Decision (PR #6):** the original v1 assertion "exactly one live experiment"
+> was relaxed. Season 01 publishes one experiment per day, so multiple records are
+> `live` simultaneously. The app already supports this (`ExhibitionGallery` filters
+> and counts `status === 'live'`; `App.tsx` routes `/lab/<id>`).
+
+## Branch protection on `main`
+
+- Pull request required, **1 approving review from CODEOWNERS**, status check
+  `Governance & Build Gate` must pass, force-push blocked.
+- `enforce_admins: false` — deliberate: GitHub forbids a PR author from approving
+  their own PR, so the owner merges via **bypass**, not via self-approval.
+- Direct pushes to `main` are impossible. Use a branch + PR.
+
+## Release pipeline (Vault → Public)
+
+```
+private vault                        public repo
+─────────────────────                ──────────────────────────────
+drafts/<id>.html
+   │ copy to
+ready-to-publish/<id>.html
+   │ push to main  ───────────────►  .github/workflows/publish-to-public.yml
+                                        1. validates id + exactly ONE file per run
+                                        2. copies to public/experiments/<id>/index.html
+                                        3. npm run activate:lab -- <id>
+                                        4. npm run check   (4 gates)
+                                        5. pushes release/<id> + opens "Release: <id>" PR
+                                     you review the PR → merge → Cloudflare Pages deploys
+```
+
+**One file per release.** The workflow hard-fails if a push touches more than one
+`ready-to-publish/*.html`.
+
+Secret required in the vault: `REDACTED_RELEASE_SECRET` (fine-grained PAT scoped to
+this repository with **Contents: Read and write** + **Pull requests: Read and write**).
+
+## Cloudflare
+
+| Item | Value |
+| --- | --- |
+| Account ID | `REDACTED_CLOUDFLARE_ACCOUNT_ID` |
+| Pages project | `interactive-lab` (production branch `main`) |
+| Build command | `npm run build` |
+| Output directory | `dist` |
+| MCP server | `cloudflare` (remote, `https://mcp.cloudflare.com/mcp`) |
+| CLI | `cf` (global npm) — see `~/.config/opencode/AGENTS.md` |
+
+### MCP gotcha — do not remove
+
+```jsonc
+// ~/.config/opencode/opencode.jsonc → mcp.servers.cloudflare
+"protocol": "legacy",   // server does NOT speak the 2026-07-28 revision
+"pool": false,          // per-directory connection
+"timeout": { "startup": 60000, "catalog": 60000 }
+```
+
+Without `protocol: "legacy"` OpenCode probes `server/discover`, the server hangs,
+and the connection dies with `Request timed out` / `ECONNRESET`.
+
+## Things that look like bugs but are intentional
+
+- **`@types/node` v26 Dependabot PRs are closed on sight.** `.nvmrc` pins Node 22;
+  v26 targets Node 24+ and breaks typecheck. Reopen only after `.nvmrc` moves.
+- **No `mcp` key in `auth.json`.** MCP OAuth credentials live in the OpenCode
+  database, not in `auth.json`.
+- **`cf pages` has no create/connect subcommand.** Pages project management goes
+  through the Cloudflare API or MCP, not the `cf` CLI.
+
+## Conventions
+
+- Commit messages: `feat(lab):`, `test(catalog):`, `chore(ci):`, `chore(deps):`.
+- Experiment ids: `NNN-kebab-case` (3 digits, must match the catalog record).
+- Never print secrets, tokens or OAuth URLs into committed files or logs.
