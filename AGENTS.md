@@ -3,7 +3,9 @@
 Operating manual for any AI agent (or human) working in this repository.
 
 > Full decision log, pipeline state and next steps live in the **private** vault:
-> `Nezarabdluah/REDACTED_PRIVATE_REPOSITORY` → `HANDOFF.md`.
+> `Nezarabdluah/REDACTED_PRIVATE_REPOSITORY` → **`HANDOFF.md`** (state + next steps) and
+> **`SESSION-LOG.md`** (full narrative: every decision, post-mortem, environment
+> diagnosis). Read `HANDOFF.md` first.
 
 ## What this is
 
