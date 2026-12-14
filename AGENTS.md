@@ -2,8 +2,9 @@
 
 Operating manual for any AI agent (or human) working in this repository.
 
-> Full decision log, pipeline state and next steps live in the **private** vault:
-> `Nezarabdluah/REDACTED_PRIVATE_REPOSITORY` → **`HANDOFF.md`** (state + next steps) and
+> Full decision log, pipeline state and next steps live in a **private companion
+> repository** maintained by the owner (deliberately not named here). Ask the
+> owner for access — it contains **`HANDOFF.md`** (state + next steps) and
 > **`SESSION-LOG.md`** (full narrative: every decision, post-mortem, environment
 > diagnosis). Read `HANDOFF.md` first.
 
@@ -86,14 +87,16 @@ ready-to-publish/<id>.html
 **One file per release.** The workflow hard-fails if a push touches more than one
 `ready-to-publish/*.html`.
 
-Secret required in the vault: `REDACTED_RELEASE_SECRET` (fine-grained PAT scoped to
-this repository with **Contents: Read and write** + **Pull requests: Read and write**).
+The release workflow needs a fine-grained PAT stored as a repository secret in
+the private vault, scoped to **this** repository with **Contents: Read and
+write** + **Pull requests: Read and write**. Its name and value exist only in
+the private vault.
 
 ## Cloudflare
 
 | Item | Value |
 | --- | --- |
-| Account ID | `REDACTED_CLOUDFLARE_ACCOUNT_ID` |
+| Account ID | held in the private vault — not published here |
 | Live site | **https://interactive-lab-842.pages.dev** |
 | Pages project | `interactive-lab` (production branch `main`) |
 | Source | GitHub `Nezarabdluah/interactive-lab` @ `main` (connected 2026-12-14) |
