@@ -92,11 +92,34 @@ this repository with **Contents: Read and write** + **Pull requests: Read and wr
 | Item | Value |
 | --- | --- |
 | Account ID | `REDACTED_CLOUDFLARE_ACCOUNT_ID` |
+| Live site | **https://interactive-lab-842.pages.dev** |
 | Pages project | `interactive-lab` (production branch `main`) |
+| Source | GitHub `Nezarabdluah/interactive-lab` @ `main` (connected 2026-12-14) |
 | Build command | `npm run build` |
 | Output directory | `dist` |
 | MCP server | `cloudflare` (remote, `https://mcp.cloudflare.com/mcp`) |
 | CLI | `cf` (global npm) — see `~/.config/opencode/AGENTS.md` |
+
+Useful dashboard path: **Workers & Pages → `interactive-lab` → Settings → Build**
+(project URL is `/pages/view/<name>`, *not* `/pages/<name>` — the short form 404s).
+
+### Error `8000011` — how it was actually fixed
+
+`POST …/pages/projects/<name>/source` failed with
+`8000011 There is an internal issue with your Cloudflare Pages Git installation`
+even though the **Cloudflare Workers and Pages** GitHub App was installed and all
+IDs were correct (`owner_id 119766708`, `repo_id 1493637863`).
+
+Root cause: the Cloudflare **account** had no link to that GitHub App
+installation. No API or CLI call can create it — the docs state plainly that
+`cf` cannot link the installation or authorize GitHub. It is created only by the
+dashboard flow: **Git account → "+ New GitHub connection"** inside the
+*Connect to a repository* dialog, which completes an OAuth round-trip. After
+that, `cf pages projects get` shows a `source` object and pushes to `main`
+deploy automatically.
+
+> Do **not** use Direct Upload to work around this — the docs warn
+> *"You cannot switch to Git integration later."*
 
 ### MCP gotcha — do not remove
 
@@ -116,8 +139,10 @@ and the connection dies with `Request timed out` / `ECONNRESET`.
   v26 targets Node 24+ and breaks typecheck. Reopen only after `.nvmrc` moves.
 - **No `mcp` key in `auth.json`.** MCP OAuth credentials live in the OpenCode
   database, not in `auth.json`.
-- **`cf pages` has no create/connect subcommand.** Pages project management goes
-  through the Cloudflare API or MCP, not the `cf` CLI.
+- **`cf pages` subcommands are nested under `projects`.** There is no bare
+  `cf pages create` / `cf pages source …`. Use `cf pages projects create`,
+  `cf pages projects connect-source <name>`, `cf pages projects list`, etc.
+  (verified on `cf` v0.15.0 — run `cf pages projects --help` for the full list).
 
 ## Conventions
 
