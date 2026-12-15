@@ -584,7 +584,7 @@ export const ExhibitionGallery: React.FC<Props> = ({
             <div
               role="group"
               aria-label={isAr ? 'تصفية حسب المسار' : 'Filter by Track'}
-              className="flex items-center gap-1 p-1 rounded-xl bg-[#0B0B0F] border border-white/[0.09] overflow-x-auto max-w-full"
+              className="flex items-center gap-1 p-1 rounded-xl bg-[#0B0B0F] border border-white/[0.09] overflow-x-auto max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
               {TRACK_OPTIONS.map((opt) => (
                 <button
@@ -777,7 +777,7 @@ export const ExhibitionGallery: React.FC<Props> = ({
                 >
                   <span>
                     {isAr
-                      ? `عرض كل التجارب المتبقية (+${remainingCount})`
+                      ? `عرض كل التجارب المتبقية (${remainingCount} تجربة)`
                       : `Show all ${filtered.length} Season 01 labs`}
                   </span>
                   <ChevronDown className="w-4 h-4" />
@@ -794,14 +794,9 @@ export const ExhibitionGallery: React.FC<Props> = ({
               {isAr ? 'إطلاق يومي · مفتوح المصدر' : 'Ongoing Open-Source Releases'}
             </p>
             <h3 className="font-display text-lg sm:text-xl font-semibold text-white">
-              {isAr ? (
-                <>
-                  تابع الإطلاق اليومي للتجارب (
-                  <span dir="ltr">{totalCount}+</span>) على GitHub
-                </>
-              ) : (
-                'Follow daily releases and inspect every source file on GitHub'
-              )}
+              {isAr
+                ? `تابع الإطلاق اليومي لأكثر من ${totalCount} تجربة على GitHub`
+                : 'Follow daily releases and inspect every source file on GitHub'}
             </h3>
           </div>
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
