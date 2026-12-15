@@ -88,6 +88,14 @@ export const ExhibitionGallery: React.FC<Props> = ({
     []
   );
 
+  const latestLive = useMemo(
+    () =>
+      [...ALL_EXPERIMENTS]
+        .filter((e) => e.status === 'live')
+        .sort((a, b) => b.day - a.day)[0] ?? ALL_EXPERIMENTS[0],
+    []
+  );
+
   const trackCounts = useMemo(() => {
     const counts: Record<ExperimentTrack, number> = {
       all: ALL_EXPERIMENTS.length,
@@ -139,7 +147,7 @@ export const ExhibitionGallery: React.FC<Props> = ({
       {routeNotice && (
         <div
           role="status"
-          className="surface-card border-amber-400/35 rounded-xl px-4 py-3 flex items-center justify-between gap-4 text-xs sm:text-sm text-amber-200 -mb-16"
+          className="surface-card border-white/[0.18] rounded-xl px-4 py-3 flex items-center justify-between gap-4 text-xs sm:text-sm text-zinc-200 -mb-16"
         >
           <span>{isAr ? routeNotice.ar : routeNotice.en}</span>
           {onDismissNotice && (
@@ -161,7 +169,8 @@ export const ExhibitionGallery: React.FC<Props> = ({
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
         <div className="lg:col-span-5 flex flex-col justify-between gap-10 py-2">
           <div className="space-y-6">
-            <p className="text-xs font-mono-tabular text-amber-400 tracking-wide">
+            <p className="inline-flex items-center gap-2 text-xs font-mono-tabular text-zinc-300 tracking-wide">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" aria-hidden="true" />
               {isAr
                 ? `الموسم 01 · ${totalCount} تجربة مفتوحة المصدر`
                 : `Season 01 · ${totalCount} Open-Source Web Experiments`}
@@ -183,10 +192,18 @@ export const ExhibitionGallery: React.FC<Props> = ({
               <Button
                 variant="primary"
                 size="lg"
-                onClick={() => onOpenLab('001-black-hole')}
+                onClick={() => onOpenLab(latestLive.id)}
               >
                 <Play className="w-4 h-4 fill-current" />
-                <span>{isAr ? 'شغّل التجربة 01' : 'Launch Lab 01'}</span>
+                <span>
+                  {liveCount > 1
+                    ? isAr
+                      ? `أحدث تجربة · اليوم ${String(latestLive.day).padStart(2, '0')}`
+                      : `Latest · Day ${String(latestLive.day).padStart(2, '0')}`
+                    : isAr
+                      ? 'شغّل التجربة 01'
+                      : 'Launch Lab 01'}
+                </span>
               </Button>
 
               <a
@@ -213,7 +230,7 @@ export const ExhibitionGallery: React.FC<Props> = ({
                 </div>
               </div>
               <div>
-                <div className="font-mono-tabular text-2xl font-semibold text-amber-400">
+                <div className="font-mono-tabular text-2xl font-semibold text-white">
                   {String(liveCount).padStart(2, '0')}
                 </div>
                 <div className="text-xs text-zinc-500 mt-1">
@@ -241,7 +258,7 @@ export const ExhibitionGallery: React.FC<Props> = ({
               </div>
               <div className="h-[2px] w-full bg-white/[0.08] overflow-hidden">
                 <div
-                  className="h-full bg-amber-400"
+                  className="h-full bg-gradient-to-r from-zinc-400 to-white"
                   style={{ width: `${Math.max(4, progressPct)}%` }}
                 />
               </div>
@@ -282,7 +299,7 @@ export const ExhibitionGallery: React.FC<Props> = ({
                 aria-label={isAr ? 'إطلاق دفعة نجوم' : 'Launch star burst'}
                 title={isAr ? 'إطلاق دفعة نجوم' : 'Launch star burst'}
               >
-                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                <Sparkles className="w-3.5 h-3.5 text-zinc-200" />
                 <span className="hidden sm:inline">
                   {isAr ? 'إطلاق نجوم' : 'Burst'}
                 </span>
@@ -323,7 +340,7 @@ export const ExhibitionGallery: React.FC<Props> = ({
               onClick={() => setLiveOnly((v) => !v)}
               className={`px-3 py-2 text-xs rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 liveOnly
-                  ? 'bg-amber-400/15 border-amber-400/50 text-amber-300 font-medium'
+                  ? 'bg-white/[0.12] border-white/[0.3] text-white font-medium'
                   : 'bg-[#0B0B0F] border-white/[0.09] text-zinc-400 hover:text-zinc-100'
               }`}
             >
@@ -430,7 +447,7 @@ export const ExhibitionGallery: React.FC<Props> = ({
                       else setExpandedId((prev) => (prev === exp.id ? null : exp.id));
                     }
                   }}
-                  className={`group py-4 sm:py-5 px-3 -mx-3 rounded-xl transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 ${
+                  className={`group py-4 sm:py-5 px-3 -mx-3 rounded-xl transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
                     isLive
                       ? 'bg-white/[0.03] hover:bg-white/[0.05]'
                       : isExpanded
@@ -442,19 +459,18 @@ export const ExhibitionGallery: React.FC<Props> = ({
                     <div className="flex items-center gap-4 sm:gap-5 min-w-0 flex-1">
                       <span
                         className={`font-mono-tabular text-xs sm:text-sm shrink-0 w-7 ${
-                          isLive ? 'text-amber-400 font-semibold' : 'text-zinc-600'
+                          isLive ? 'text-white font-semibold' : 'text-zinc-600'
                         }`}
                       >
                         {String(exp.day).padStart(2, '0')}
                       </span>
 
-                      {/* Bespoke Cover Thumbnail for Live Featured Lab 01 */}
-                      {exp.id === '001-black-hole' && (
+                      {/* Cover Thumbnail when available (or QOR default for featured live lab) */}
+                      {(exp.cover || exp.id === '001-black-hole') && (
                         <div className="hidden sm:block w-16 h-10 rounded-md overflow-hidden border border-white/[0.12] bg-[#050507] shrink-0">
                           <img
-                            src={SITE_CONFIG.assets.blackHoleCover}
+                            src={exp.cover || SITE_CONFIG.assets.blackHoleCover}
                             alt={isAr ? exp.titleAr : exp.titleEn}
-                            loading="lazy"
                             decoding="async"
                             referrerPolicy="no-referrer"
                             className="w-full h-full object-cover"
@@ -467,7 +483,7 @@ export const ExhibitionGallery: React.FC<Props> = ({
                           <h3
                             className={`text-sm sm:text-base font-semibold truncate ${
                               isLive
-                                ? 'text-white group-hover:text-amber-300 transition-colors'
+                                ? 'text-white group-hover:text-zinc-200 transition-colors'
                                 : 'text-zinc-200 group-hover:text-white transition-colors'
                             }`}
                           >
@@ -566,10 +582,10 @@ export const ExhibitionGallery: React.FC<Props> = ({
           </div>
         )}
 
-        {/* Quiet Closing Callout for Daily Releases on GitHub */}
+        {/* Quiet Closing Callout for Daily Releases on GitHub & Channels */}
         <div className="surface-card rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div className="space-y-1.5">
-            <p className="text-xs font-mono-tabular text-amber-400">
+            <p className="text-xs font-mono-tabular text-zinc-400 tracking-wide">
               {isAr ? 'إطلاق يومي · مفتوح المصدر' : 'Ongoing Open-Source Releases'}
             </p>
             <h3 className="font-display text-lg sm:text-xl font-semibold text-white">
@@ -578,15 +594,39 @@ export const ExhibitionGallery: React.FC<Props> = ({
                 : 'Follow daily releases and inspect every source file on GitHub'}
             </h3>
           </div>
-          <a
-            href={SITE_CONFIG.githubRepoUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#FAFAFA] text-[#050507] text-sm font-semibold hover:bg-white transition-colors whitespace-nowrap shrink-0"
-          >
-            <span>{isAr ? 'نجمة على GitHub' : 'Star on GitHub'}</span>
-            <ArrowUpRight className="w-4 h-4" />
-          </a>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            {SITE_CONFIG.social.youtubeUrl && (
+              <a
+                href={SITE_CONFIG.social.youtubeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#121218] border border-white/[0.14] text-zinc-100 text-sm font-medium hover:bg-[#191922] hover:border-white/[0.26] transition-colors whitespace-nowrap"
+              >
+                <span>YouTube</span>
+                <ArrowUpRight className="w-4 h-4" />
+              </a>
+            )}
+            {SITE_CONFIG.social.facebookUrl && (
+              <a
+                href={SITE_CONFIG.social.facebookUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#121218] border border-white/[0.14] text-zinc-100 text-sm font-medium hover:bg-[#191922] hover:border-white/[0.26] transition-colors whitespace-nowrap"
+              >
+                <span>Facebook</span>
+                <ArrowUpRight className="w-4 h-4" />
+              </a>
+            )}
+            <a
+              href={SITE_CONFIG.githubRepoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#FAFAFA] text-[#050507] text-sm font-semibold hover:bg-white transition-colors whitespace-nowrap"
+            >
+              <span>{isAr ? 'نجمة على GitHub' : 'Star on GitHub'}</span>
+              <ArrowUpRight className="w-4 h-4" />
+            </a>
+          </div>
         </div>
       </section>
 
@@ -596,7 +636,7 @@ export const ExhibitionGallery: React.FC<Props> = ({
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           aria-label={isAr ? 'العودة إلى الأعلى' : 'Back to top'}
           title={isAr ? 'العودة إلى الأعلى' : 'Back to top'}
-          className="fixed bottom-5 end-5 z-20 p-2.5 rounded-xl bg-[#0B0B0F]/90 backdrop-blur-md border border-white/[0.12] text-zinc-300 hover:text-white hover:border-amber-400/50 shadow-[0_12px_32px_rgba(0,0,0,0.55)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
+          className="fixed bottom-5 end-5 z-20 p-2.5 rounded-xl bg-[#0B0B0F]/90 backdrop-blur-md border border-white/[0.12] text-zinc-300 hover:text-white hover:border-white/[0.32] shadow-[0_12px_32px_rgba(0,0,0,0.55)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
         >
           <ArrowUp className="w-4 h-4" />
         </button>

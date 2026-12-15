@@ -25,16 +25,16 @@ export const TopNav: React.FC<Props> = ({
         <button
           type="button"
           onClick={() => onNavigate('gallery')}
-          className="flex items-center gap-2 sm:gap-2.5 font-display text-sm sm:text-[17px] font-semibold text-white hover:text-amber-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="flex items-center gap-2 sm:gap-2.5 font-display text-sm sm:text-[17px] font-semibold text-white hover:text-zinc-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
           <img
             src={SITE_CONFIG.logo}
             alt=""
             aria-hidden="true"
-            className="w-6 h-6 sm:w-7 sm:h-7 rounded-md border border-white/10 shrink-0"
+            className="w-6 h-6 sm:w-7 sm:h-7 rounded-md border border-white/[0.14] bg-[#0B0B0F] object-cover shrink-0"
           />
-          <span>{isAr ? SITE_CONFIG.brandAr : SITE_CONFIG.brandEn}</span>
-          <span className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded border border-amber-400/40 text-[9px] leading-none font-mono-tabular font-medium tracking-widest text-amber-400/90">
+          <span className="tracking-[0.08em]">{isAr ? SITE_CONFIG.brandAr : SITE_CONFIG.brandEn}</span>
+          <span className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded border border-white/[0.18] bg-white/[0.04] text-[9px] leading-none font-mono-tabular font-medium tracking-widest text-zinc-300">
             {isAr ? SITE_CONFIG.seasonBadgeAr : SITE_CONFIG.seasonBadgeEn}
           </span>
         </button>
@@ -79,6 +79,18 @@ export const TopNav: React.FC<Props> = ({
             <span>GitHub</span>
             <ArrowUpRight className="w-3.5 h-3.5 opacity-70" />
           </a>
+
+          {SITE_CONFIG.social.youtubeUrl && (
+            <a
+              href={SITE_CONFIG.social.youtubeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden md:inline-flex py-1.5 items-center gap-1 text-zinc-400 hover:text-zinc-100 transition-colors whitespace-nowrap shrink-0 border-b border-transparent"
+            >
+              <span>YouTube</span>
+              <ArrowUpRight className="w-3.5 h-3.5 opacity-70" />
+            </a>
+          )}
         </nav>
 
         {/* Zone 3: Single-Click Globe Language Toggle */}
@@ -87,9 +99,9 @@ export const TopNav: React.FC<Props> = ({
           onClick={() => onChangeLang(isAr ? 'en' : 'ar')}
           aria-label={isAr ? 'Switch to English' : 'التبديل إلى العربية'}
           title={isAr ? 'Switch to English' : 'التبديل إلى العربية'}
-          className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#0B0B0F] border border-white/[0.12] hover:border-amber-400/60 hover:text-amber-300 text-zinc-100 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#0B0B0F] border border-white/[0.14] hover:border-white/[0.32] hover:text-white text-zinc-200 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
-          <Globe className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400 shrink-0" />
+          <Globe className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-zinc-300 shrink-0" />
           <span>{isAr ? 'EN' : 'العربية'}</span>
         </button>
       </div>

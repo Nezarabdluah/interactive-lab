@@ -19,7 +19,7 @@ export const AboutPage: React.FC<Props> = ({ lang, onOpenLab }) => {
     >
       {/* Editorial Header */}
       <section className="space-y-5">
-        <p className="text-xs font-mono-tabular text-amber-400">
+        <p className="text-xs font-mono-tabular text-zinc-400 tracking-wider uppercase">
           {isAr ? 'عن QOR والمطور' : 'About QOR'}
         </p>
         <h1 className="font-display text-3xl sm:text-5xl font-bold text-white leading-[1.1] text-balance">
@@ -44,17 +44,17 @@ export const AboutPage: React.FC<Props> = ({ lang, onOpenLab }) => {
         </div>
       </section>
 
-      {/* Bespoke Editorial Observatory Visual */}
-      <section className="rounded-2xl overflow-hidden border border-white/[0.09] bg-[#0B0B0F]">
-        <div className="relative aspect-[16/9] w-full bg-[#050507]">
+      {/* Bespoke Editorial Brand Visual */}
+      <section className="rounded-2xl overflow-hidden border border-white/[0.1] bg-[#0B0B0F] shadow-[0_24px_70px_rgba(0,0,0,0.65)]">
+        <div className="relative aspect-[21/9] w-full bg-[#050507]">
           <img
-            src={SITE_CONFIG.assets.observatoryBanner}
-            alt={isAr ? 'QOR — مختبر البصريات التفاعلي' : 'QOR optical prism bench'}
+            src={SITE_CONFIG.assets.brandBanner}
+            alt={isAr ? 'QOR — الهوية البصرية للمختبر' : 'QOR Obsidian & Titanium Brand Banner'}
             decoding="async"
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#050507]/70 via-transparent to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#050507]/50 via-transparent to-transparent" />
         </div>
       </section>
 
@@ -99,7 +99,7 @@ export const AboutPage: React.FC<Props> = ({ lang, onOpenLab }) => {
       <section className="pt-6 border-t border-white/[0.08] space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-1.5">
-            <p className="text-xs font-mono-tabular text-amber-400">
+            <p className="text-xs font-mono-tabular text-zinc-400">
               github.com/{SITE_CONFIG.githubUsername}
             </p>
             <h2 className="font-display text-xl sm:text-2xl font-semibold text-white">
@@ -130,7 +130,7 @@ export const AboutPage: React.FC<Props> = ({ lang, onOpenLab }) => {
             >
               <div className="space-y-1.5 min-w-0">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="font-display text-base font-semibold text-white group-hover:text-amber-300 transition-colors">
+                  <span className="font-display text-base font-semibold text-white group-hover:text-zinc-200 transition-colors">
                     {repo.name}
                   </span>
                   <span className="text-xs font-mono-tabular text-zinc-500">
@@ -145,7 +145,7 @@ export const AboutPage: React.FC<Props> = ({ lang, onOpenLab }) => {
 
               <div className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 group-hover:text-white transition-colors whitespace-nowrap shrink-0">
                 {repo.stars ? (
-                  <Star className="w-3.5 h-3.5 text-amber-400" />
+                  <Star className="w-3.5 h-3.5 text-zinc-300" />
                 ) : null}
                 <span>{isAr ? 'عرض الكود' : 'View Repo'}</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />

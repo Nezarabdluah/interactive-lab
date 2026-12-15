@@ -30,6 +30,12 @@ export interface ExperimentRecord {
   platform: PlatformTier;
   status: 'live' | 'scheduled';
   htmlPath?: string;
+  /** Optional custom cover thumbnail path under /covers/<id>.jpg for gallery & OG cards */
+  cover?: string;
+  /** Optional YouTube/Facebook showcase video URL linked back from the lab stage */
+  videoUrl?: string;
+  /** Optional ISO-8601 scheduled unlock timestamp (e.g. "2026-12-20T15:00:00Z") */
+  releaseAt?: string;
 }
 
 export type BlackHoleCameraPreset = 'equatorial' | 'polar' | 'horizon';

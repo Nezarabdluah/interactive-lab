@@ -2,11 +2,15 @@
 
 Operating manual for any AI agent (or human) working in this repository.
 
-> Full decision log, pipeline state and next steps live in a **private companion
+> Full operational guide, brand identity spec, Cloudflare Pages Functions setup,
+> corrected Vault release YAML, and the Phone/Laptop recording playbook live in
+> **[`docs/QOR-SYSTEM-GUIDE.md`](docs/QOR-SYSTEM-GUIDE.md)** — read it right after
+> this file in any new conversation.
+>
+> Private secrets, pipeline state, and session logs live in a **private companion
 > repository** maintained by the owner (deliberately not named here). Ask the
 > owner for access — it contains **`HANDOFF.md`** (state + next steps) and
-> **`SESSION-LOG.md`** (full narrative: every decision, post-mortem, environment
-> diagnosis). Read `HANDOFF.md` first.
+> **`SESSION-LOG.md`** (full narrative). Read `HANDOFF.md` first when available.
 
 ## What this is
 
@@ -34,12 +38,19 @@ Node version is pinned by `.nvmrc` (22). CI reads it via `actions/setup-node`.
 ## Repository layout
 
 ```
-src/domain/experiments.catalog.json   ← source of truth: 30 records, bilingual copy
+src/domain/experiments.catalog.json   ← source of truth: 30 records, bilingual copy, optional cover/videoUrl/releaseAt
 src/domain/experiments.ts             ← types + selectors (does NOT get edited by activation)
+functions/lab/[id].ts                 ← Cloudflare Pages Function: Dynamic Open Graph + preview cookie detection
+functions/_preview-auth.ts            ← secret HttpOnly cookie issuer for authentic-URL draft recording
+functions/preview-drafts/[id].ts      ← authenticated private Vault/KV draft server (404 to public)
+public/studio-preview/index.html      ← CSP-isolated bridge for Local HTML Studio Preview
+public/brand/*                        ← QOR Obsidian & Brushed Titanium brand assets
+public/_headers                       ← Cloudflare Pages CSP (must use `!` detach on /experiments/* & /studio-preview*)
+docs/QOR-SYSTEM-GUIDE.md              ← complete brand, architecture, Vault YAML, and recording playbook
 scripts/activate-experiment.mjs       ← JSON.parse/JSON.stringify only, never regex
-scripts/governance-check.mjs          ← the gate implementation
+scripts/governance-check.mjs          ← the gate implementation (secrets, inline JS syntax, catalog, paths)
 public/experiments/<id>/index.html    ← one folder per published experiment
-tests/catalog-and-governance.test.mjs ← regression tests for the above
+tests/catalog-and-governance.test.mjs ← regression tests for catalog, CSP headers, bridge, brand & functions
 ```
 
 **`activate:lab` rewrites `experiments.catalog.json` only** (sets `status: 'live'`

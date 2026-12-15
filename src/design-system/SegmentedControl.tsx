@@ -38,8 +38,8 @@ export function SegmentedControl<T extends string>({
       {options.map((opt) => {
         const active = opt.value === value;
         const activeClass = accentActive
-          ? 'bg-amber-500 text-[#050507] font-semibold'
-          : 'bg-white/[0.11] text-white font-medium';
+          ? 'bg-zinc-100 text-[#050507] font-semibold'
+          : 'bg-white/[0.12] text-white font-medium';
         return (
           <button
             key={opt.value}
@@ -48,7 +48,7 @@ export function SegmentedControl<T extends string>({
             onClick={() => onChange(opt.value)}
             className={`${
               size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-3 py-1.5 text-xs sm:text-sm'
-            } rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 ${
+            } rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
               active ? activeClass : 'text-zinc-400 hover:text-zinc-100'
             }`}
           >

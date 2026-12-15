@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
+import vm from 'node:vm';
 
 const ROOT_DIR = process.cwd();
 const PUBLIC_DIR = path.resolve(ROOT_DIR, 'public');
@@ -152,6 +153,21 @@ function validateStandaloneHtmlFiles() {
       }
     }
 
+    // Validate inline <script> JavaScript syntax
+    const inlineScriptRegex = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+    let inlineMatch;
+    let scriptIdx = 0;
+    while ((inlineMatch = inlineScriptRegex.exec(content)) !== null) {
+      scriptIdx += 1;
+      const body = inlineMatch[1].trim();
+      if (!body) continue;
+      try {
+        new vm.Script(body, { filename: `${rel}#script-${scriptIdx}` });
+      } catch (err) {
+        fail(`Inline JavaScript syntax error in ${rel} (script #${scriptIdx}): ${err.message}`);
+      }
+    }
+
     // Warn on inline eval() usage
     if (/\beval\s*\(/.test(content)) {
       warn(`Found eval() in ${rel} — consider refactoring to pure functions.`);
@@ -231,6 +247,28 @@ function validateCatalogIntegrity() {
       fail(`Catalog entry ${label} has an invalid "htmlPath".`);
     }
 
+    if (
+      record.cover !== undefined &&
+      (!isNonEmptyString(record.cover) ||
+        !/^\/[a-z0-9/_-]+\.(?:jpg|jpeg|png|webp)$/i.test(record.cover))
+    ) {
+      fail(`Catalog entry ${label} has an invalid "cover" path (${JSON.stringify(record.cover)}).`);
+    }
+
+    if (
+      record.videoUrl !== undefined &&
+      (!isNonEmptyString(record.videoUrl) || !/^https:\/\//i.test(record.videoUrl))
+    ) {
+      fail(`Catalog entry ${label} has an invalid "videoUrl" (must be https://).`);
+    }
+
+    if (
+      record.releaseAt !== undefined &&
+      (!isNonEmptyString(record.releaseAt) || Number.isNaN(Date.parse(record.releaseAt)))
+    ) {
+      fail(`Catalog entry ${label} has an invalid ISO-8601 "releaseAt" (${JSON.stringify(record.releaseAt)}).`);
+    }
+
     total += 1;
 
     if (!EXPERIMENT_ID_PATTERN.test(String(id))) {
@@ -282,14 +320,35 @@ function validateCatalogIntegrity() {
 console.log('QOR — Governance & Security Gate');
 console.log('---------------------------------------------');
 
-const scannedSourceCount = scanSecretsInDirectory(path.resolve(ROOT_DIR, 'src'), [
-  '.ts',
-  '.tsx',
-  '.css',
-  '.json',
-]);
+const scannedSourceCount =
+  scanSecretsInDirectory(path.resolve(ROOT_DIR, 'src'), [
+    '.ts',
+    '.tsx',
+    '.css',
+    '.json',
+  ]) +
+  scanSecretsInDirectory(path.resolve(ROOT_DIR, 'functions'), ['.ts']);
 const scannedHtmlCount = validateStandaloneHtmlFiles();
 const catalogStats = validateCatalogIntegrity();
+
+// Warn if any published HTML file under public/experiments/ is not linked by a live catalog record
+try {
+  const catalogRecords = JSON.parse(fs.readFileSync(CATALOG_FILE, 'utf8'));
+  const livePaths = new Set(
+    catalogRecords
+      .filter((r) => r && r.status === 'live' && typeof r.htmlPath === 'string')
+      .map((r) => path.resolve(PUBLIC_DIR, r.htmlPath.slice(1)))
+  );
+  for (const htmlFile of walkFiles(EXPERIMENTS_PUBLIC_DIR, ['.html'])) {
+    if (!livePaths.has(path.resolve(htmlFile))) {
+      warn(
+        `Unlinked experiment HTML in public repo: ${path.relative(ROOT_DIR, htmlFile)} (keep scheduled drafts in the private vault until release day).`
+      );
+    }
+  }
+} catch {
+  // Already reported by validateCatalogIntegrity
+}
 
 // Block private scratch uploads from leaking into the public repository
 const privateScratchDir = path.resolve(PUBLIC_DIR, 'assets/aistudio');

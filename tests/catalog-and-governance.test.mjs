@@ -173,3 +173,142 @@ test('activate-experiment rejects ids without any argument', () => {
   assert.notEqual(result.status, 0);
   assert.equal(snapshotCatalog(), before);
 });
+
+function parseCloudflareHeadersFile(content) {
+  const blocks = new Map();
+  let currentRoute = null;
+  for (const rawLine of content.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    if (!rawLine.startsWith(' ') && !rawLine.startsWith('\t')) {
+      currentRoute = line;
+      if (!blocks.has(currentRoute)) blocks.set(currentRoute, []);
+    } else if (currentRoute) {
+      blocks.get(currentRoute).push(line);
+    }
+  }
+  return blocks;
+}
+
+test('Cloudflare _headers keeps strict CSP on /* and detaches it on /experiments/* and /studio-preview', () => {
+  const headersPath = path.join(ROOT, 'public', '_headers');
+  const blocks = parseCloudflareHeadersFile(fs.readFileSync(headersPath, 'utf8'));
+
+  const rootRules = blocks.get('/*') ?? [];
+  const rootCsp = rootRules.find((r) => r.startsWith('Content-Security-Policy:'));
+  assert.ok(rootCsp, '/* must declare a Content-Security-Policy header');
+  assert.match(rootCsp, /script-src 'self';/, '/* must keep strict script-src self');
+  assert.doesNotMatch(
+    rootCsp,
+    /script-src[^;]*'unsafe-inline'/,
+    '/* must not allow unsafe-inline scripts on the main app'
+  );
+
+  for (const route of ['/experiments/*', '/studio-preview', '/studio-preview/*']) {
+    const rules = blocks.get(route) ?? [];
+    assert.ok(rules.length > 0, `_headers must define a rule block for ${route}`);
+    assert.ok(
+      rules.includes('! Content-Security-Policy'),
+      `${route} must detach inherited /* Content-Security-Policy (! Content-Security-Policy)`
+    );
+    assert.ok(
+      rules.includes('! Referrer-Policy'),
+      `${route} must detach inherited /* Referrer-Policy (! Referrer-Policy)`
+    );
+    const csp = rules.find((r) => r.startsWith('Content-Security-Policy:'));
+    assert.ok(csp, `${route} must set its own Content-Security-Policy`);
+    assert.match(
+      csp,
+      /script-src[^;]*'unsafe-inline'/,
+      `${route} must allow inline scripts for standalone HTML simulations`
+    );
+  }
+
+  for (const route of ['/studio-preview', '/studio-preview/*']) {
+    const rules = blocks.get(route) ?? [];
+    const csp = rules.find((r) => r.startsWith('Content-Security-Policy:')) ?? '';
+    assert.match(
+      csp,
+      /frame-src[^;]*'self'/,
+      `${route} must allow self frame-src so the inner srcdoc preview frame can mount`
+    );
+  }
+});
+
+test('Studio preview bridge isolates untrusted local HTML from the host app', () => {
+  const bridgePath = path.join(ROOT, 'public', 'studio-preview', 'index.html');
+  assert.ok(fs.existsSync(bridgePath), 'public/studio-preview/index.html must exist');
+  const bridgeHtml = fs.readFileSync(bridgePath, 'utf8');
+
+  assert.match(
+    bridgeHtml,
+    /event\.origin\s*!==\s*window\.location\.origin/,
+    'studio preview bridge must verify event.origin === window.location.origin'
+  );
+  assert.match(
+    bridgeHtml,
+    /event\.source\s*!==\s*window\.parent/,
+    'studio preview bridge must verify event.source === window.parent'
+  );
+  assert.doesNotMatch(
+    bridgeHtml,
+    /allow-same-origin/,
+    'inner srcdoc preview iframe must not grant allow-same-origin'
+  );
+
+  const stagePath = path.join(ROOT, 'src', 'features', 'lab-shell', 'HtmlExperimentStage.tsx');
+  const stageSrc = fs.readFileSync(stagePath, 'utf8');
+  assert.match(
+    stageSrc,
+    /\/studio-preview\/index\.html/,
+    'HtmlExperimentStage must load local previews via the /studio-preview/index.html bridge'
+  );
+  assert.doesNotMatch(
+    stageSrc,
+    /\bsrcDoc\s*=/,
+    'HtmlExperimentStage must not render untrusted local HTML directly via srcDoc under /* CSP'
+  );
+});
+
+test('QOR brand assets exist and public footer hides Creator Studio', () => {
+  for (const rel of [
+    'public/favicon.svg',
+    'public/og-cover.jpg',
+    'public/brand/qor-mark.png',
+    'public/brand/qor-mark-512.png',
+    'public/brand/qor-banner.jpg',
+    'public/brand/qor-card.jpg',
+  ]) {
+    const full = path.join(ROOT, rel);
+    assert.ok(fs.existsSync(full), `missing required brand asset: ${rel}`);
+    assert.ok(fs.statSync(full).size > 200, `brand asset looks empty: ${rel}`);
+  }
+
+  const footerSrc = fs.readFileSync(
+    path.join(ROOT, 'src', 'features', 'navigation', 'SiteFooter.tsx'),
+    'utf8'
+  );
+  assert.doesNotMatch(
+    footerSrc,
+    /onUnlockCreator|Creator Studio/i,
+    'SiteFooter must keep Creator Studio hidden from public visitors'
+  );
+});
+
+test('Cloudflare Pages Functions enforce secret preview auth and Dynamic OG security headers', () => {
+  const authFn = fs.readFileSync(path.join(ROOT, 'functions', '_preview-auth.ts'), 'utf8');
+  assert.match(authFn, /timingSafeEqual/, '_preview-auth must use constant-time comparison');
+  assert.match(authFn, /HttpOnly/, '_preview-auth cookie must be HttpOnly');
+  assert.match(authFn, /status:\s*404/, '_preview-auth must return 404 on invalid/unconfigured key');
+
+  const draftFn = fs.readFileSync(
+    path.join(ROOT, 'functions', 'preview-drafts', '[id].ts'),
+    'utf8'
+  );
+  assert.match(draftFn, /verifyPreviewCookie/, 'preview-drafts must verify signed preview cookie');
+  assert.match(draftFn, /EXPERIMENT_SECURITY_HEADERS/, 'preview-drafts must attach experiment CSP');
+
+  const labFn = fs.readFileSync(path.join(ROOT, 'functions', 'lab', '[id].ts'), 'utf8');
+  assert.match(labFn, /MAIN_SITE_SECURITY_HEADERS/, 'lab OG function must preserve strict main CSP');
+  assert.match(labFn, /HTMLRewriter/, 'lab OG function must rewrite OG metadata cleanly');
+});

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -12,8 +12,10 @@ import {
   FolderOpen,
   Maximize2,
   Minimize2,
+  Play,
   RotateCcw,
   Share2,
+  Smartphone,
   X,
 } from 'lucide-react';
 import { getExperimentSourceUrl } from '../../config/site';
@@ -30,6 +32,7 @@ import { copyTextToClipboard } from '../../utils/clipboard';
 interface Props {
   lang: Language;
   experiment?: ExperimentRecord;
+  previewDraftPath?: string;
   localPreview?: { name: string; htmlContent: string } | null;
   cinemaMode: boolean;
   creatorMode: boolean;
@@ -40,9 +43,12 @@ interface Props {
   onExitCreatorMode: () => void;
 }
 
+const STUDIO_PREVIEW_BRIDGE_PATH = '/studio-preview/index.html';
+
 export const HtmlExperimentStage: React.FC<Props> = ({
   lang,
   experiment,
+  previewDraftPath,
   localPreview,
   cinemaMode,
   creatorMode,
@@ -54,8 +60,12 @@ export const HtmlExperimentStage: React.FC<Props> = ({
 }) => {
   const isAr = lang === 'ar';
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const studioBridgeReadyRef = useRef(false);
+  const studioRenderIdRef = useRef(0);
   const [aspectFrame, setAspectFrame] = useState<AspectFrame>('full');
+  const [showSafeZone, setShowSafeZone] = useState(false);
   const [iframeLoaded, setIframeLoaded] = useState(false);
   const [iframeKey, setIframeKey] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -67,15 +77,64 @@ export const HtmlExperimentStage: React.FC<Props> = ({
   const hasDistinctPrev =
     Boolean(adjacent.prev) && adjacent.prev?.id !== adjacent.next?.id;
 
+  const safePreviewDraftPath =
+    previewDraftPath && /^\/preview-drafts\/\d{3,4}-[a-z0-9-]+$/.test(previewDraftPath)
+      ? previewDraftPath
+      : undefined;
+
   const safeHtmlPath =
-    experiment?.htmlPath &&
+    safePreviewDraftPath ??
+    (experiment?.htmlPath &&
     /^\/experiments\/[a-z0-9/_-]+\.html$/.test(experiment.htmlPath)
       ? experiment.htmlPath
-      : undefined;
+      : undefined);
+
+  const postLocalPreviewToBridge = useCallback(() => {
+    if (!localPreview || !iframeRef.current?.contentWindow) return;
+    iframeRef.current.contentWindow.postMessage(
+      {
+        type: 'qor:studio-render',
+        renderId: studioRenderIdRef.current,
+        html: localPreview.htmlContent,
+      },
+      window.location.origin
+    );
+  }, [localPreview]);
 
   useEffect(() => {
     setIframeLoaded(false);
-  }, [safeHtmlPath, localPreview]);
+    if (localPreview) {
+      studioRenderIdRef.current += 1;
+      if (studioBridgeReadyRef.current) {
+        postLocalPreviewToBridge();
+      }
+    } else {
+      studioBridgeReadyRef.current = false;
+    }
+  }, [safeHtmlPath, localPreview, postLocalPreviewToBridge]);
+
+  useEffect(() => {
+    if (!localPreview) return;
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.source !== iframeRef.current?.contentWindow) return;
+      const data = event.data as
+        | { type?: string; renderId?: number }
+        | null
+        | undefined;
+      if (data?.type === 'qor:studio-preview-ready') {
+        studioBridgeReadyRef.current = true;
+        postLocalPreviewToBridge();
+      } else if (
+        data?.type === 'qor:studio-preview-loaded' &&
+        data.renderId === studioRenderIdRef.current
+      ) {
+        setIframeLoaded(true);
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [localPreview, postLocalPreviewToBridge]);
 
   useEffect(() => {
     const onFsChange = () => {
@@ -106,7 +165,20 @@ export const HtmlExperimentStage: React.FC<Props> = ({
 
   const handleRestartSimulation = () => {
     setIframeLoaded(false);
+    if (localPreview) {
+      studioBridgeReadyRef.current = false;
+      studioRenderIdRef.current += 1;
+    }
     setIframeKey((k) => k + 1);
+  };
+
+  const handleIframeLoad = () => {
+    if (localPreview) {
+      studioBridgeReadyRef.current = true;
+      postLocalPreviewToBridge();
+    } else {
+      setIframeLoaded(true);
+    }
   };
 
   useEffect(() => {
@@ -183,9 +255,9 @@ export const HtmlExperimentStage: React.FC<Props> = ({
 
   const frameWrapperClass =
     aspectFrame === '9:16'
-      ? 'h-full aspect-[9/16] max-w-full mx-auto border-x border-amber-500/40'
+      ? 'h-full aspect-[9/16] max-w-full mx-auto border-x border-white/[0.22]'
       : aspectFrame === '16:9'
-        ? 'w-full max-w-[1280px] aspect-video max-h-full mx-auto border border-amber-500/40'
+        ? 'w-full max-w-[1280px] aspect-video max-h-full mx-auto border border-white/[0.22]'
         : 'w-full h-full';
 
   return (
@@ -198,9 +270,9 @@ export const HtmlExperimentStage: React.FC<Props> = ({
     >
       {/* Hidden Creator Capture Bar */}
       {creatorMode && !cinemaMode && (
-        <div className="z-20 border-b border-amber-500/20 bg-[#0B0B0F]/95 backdrop-blur-md px-4 lg:px-6 py-2 flex flex-wrap items-center justify-between gap-3">
+        <div className="z-20 border-b border-white/[0.12] bg-[#0B0B0F]/95 backdrop-blur-md px-4 lg:px-6 py-2 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 text-xs">
-            <span className="font-semibold text-amber-400">
+            <span className="font-semibold text-white">
               {localPreview
                 ? isAr
                   ? 'معاينة وتصوير ملف محلي (خاص)'
@@ -228,7 +300,7 @@ export const HtmlExperimentStage: React.FC<Props> = ({
               size="sm"
               onClick={() => fileInputRef.current?.click()}
             >
-              <FolderOpen className="w-3.5 h-3.5 text-amber-400" />
+              <FolderOpen className="w-3.5 h-3.5 text-zinc-200" />
               <span>{isAr ? 'تحميل ملف .html' : 'Test Local .html'}</span>
             </Button>
             <SegmentedControl
@@ -241,6 +313,17 @@ export const HtmlExperimentStage: React.FC<Props> = ({
                 { value: '9:16', label: '9:16' },
               ]}
             />
+            {aspectFrame === '9:16' && (
+              <Button
+                variant={showSafeZone ? 'primary' : 'secondary'}
+                size="sm"
+                onClick={() => setShowSafeZone((s) => !s)}
+                title={isAr ? 'إظهار حدود أزرار ريلز وشورتس' : 'Toggle Reels / Shorts safe-zone guide'}
+              >
+                <Smartphone className="w-3.5 h-3.5" />
+                <span>{isAr ? 'دليل ريلز' : 'Safe Zone'}</span>
+              </Button>
+            )}
             <Button variant="secondary" size="sm" onClick={() => onToggleCinema(true)}>
               <EyeOff className="w-3.5 h-3.5" />
               <span>{isAr ? 'تصوير نظيف (H)' : 'Cinema (H)'}</span>
@@ -328,7 +411,7 @@ export const HtmlExperimentStage: React.FC<Props> = ({
                 aria-label={isAr ? 'مشاركة رابط التجربة' : 'Share experiment link'}
               >
                 {copiedLink ? (
-                  <Check className="w-3.5 h-3.5 text-amber-400" />
+                  <Check className="w-3.5 h-3.5 text-emerald-400" />
                 ) : (
                   <Share2 className="w-3.5 h-3.5" />
                 )}
@@ -378,7 +461,19 @@ export const HtmlExperimentStage: React.FC<Props> = ({
               </span>
             </Button>
 
-            {experiment && !localPreview && (
+            {experiment && !localPreview && experiment.videoUrl && (
+              <a
+                href={experiment.videoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#121218] border border-white/[0.11] text-xs font-medium text-zinc-200 hover:text-white hover:border-white/[0.2] transition-colors whitespace-nowrap"
+              >
+                <Play className="w-3 h-3 fill-current" />
+                <span className="hidden md:inline">{isAr ? 'الفيديو' : 'Video'}</span>
+              </a>
+            )}
+
+            {experiment && !localPreview && !safePreviewDraftPath && (
               <a
                 href={getExperimentSourceUrl(experiment.id)}
                 target="_blank"
@@ -403,27 +498,49 @@ export const HtmlExperimentStage: React.FC<Props> = ({
           )}
 
           <iframe
-            key={iframeKey}
+            ref={iframeRef}
+            key={`${localPreview ? 'studio-preview' : safeHtmlPath ?? 'empty'}-${iframeKey}`}
             title={title}
-            src={localPreview ? undefined : safeHtmlPath}
-            srcDoc={localPreview ? localPreview.htmlContent : undefined}
+            src={localPreview ? STUDIO_PREVIEW_BRIDGE_PATH : safeHtmlPath}
             sandbox={
               localPreview
-                ? 'allow-scripts allow-forms allow-pointer-lock allow-downloads allow-same-origin allow-modals allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation allow-storage-access-by-user-activation'
-                : 'allow-scripts allow-forms allow-pointer-lock allow-downloads allow-same-origin'
+                ? 'allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-downloads allow-modals'
+                : 'allow-scripts allow-forms allow-pointer-lock allow-downloads allow-modals'
             }
             referrerPolicy="no-referrer"
-            onLoad={() => setIframeLoaded(true)}
+            onLoad={handleIframeLoad}
             className="w-full h-full border-0 bg-[#050507]"
           />
 
-          {cinemaMode && (
-            <div className="absolute top-4 end-4 opacity-20 hover:opacity-100 transition-opacity duration-200">
-              <Button variant="secondary" size="sm" onClick={() => onToggleCinema(false)}>
-                <Eye className="w-3.5 h-3.5" />
-                <span>Exit (H)</span>
-              </Button>
+          {creatorMode && aspectFrame === '9:16' && showSafeZone && !cinemaMode && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-10 border-2 border-dashed border-white/20"
+            >
+              <div className="absolute inset-x-0 top-0 h-[12%] bg-red-500/10 border-b border-dashed border-red-400/35 flex items-end justify-center pb-1 text-[10px] font-mono-tabular text-red-200/80">
+                TOP UI / STATUS
+              </div>
+              <div className="absolute right-0 top-[42%] bottom-[22%] w-[18%] bg-red-500/10 border-s border-y border-dashed border-red-400/35 flex items-center justify-center text-[9px] font-mono-tabular text-red-200/80">
+                ICONS
+              </div>
+              <div className="absolute inset-x-0 bottom-0 h-[22%] bg-red-500/10 border-t border-dashed border-red-400/35 flex items-start justify-center pt-1 text-[10px] font-mono-tabular text-red-200/80">
+                CAPTION / REELS SAFE ZONE
+              </div>
             </div>
+          )}
+
+          {cinemaMode && (
+            <>
+              <div className="pointer-events-none absolute top-4 start-5 text-[11px] font-mono-tabular text-zinc-300/45 tracking-[0.14em]">
+                QOR
+              </div>
+              <div className="absolute top-4 end-4 opacity-20 hover:opacity-100 transition-opacity duration-200">
+                <Button variant="secondary" size="sm" onClick={() => onToggleCinema(false)}>
+                  <Eye className="w-3.5 h-3.5" />
+                  <span>Exit (H)</span>
+                </Button>
+              </div>
+            </>
           )}
         </div>
       </div>

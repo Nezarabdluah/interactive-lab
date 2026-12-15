@@ -20,11 +20,28 @@ const HtmlExperimentStage = lazy(() =>
     default: m.HtmlExperimentStage,
   }))
 );
+const ScheduledLabStage = lazy(() =>
+  import('./features/lab-shell/ScheduledLabStage').then((m) => ({
+    default: m.ScheduledLabStage,
+  }))
+);
 
 function getInitialLang(): Language {
   if (typeof window === 'undefined') return 'en';
+  const urlLang = new URLSearchParams(window.location.search).get('lang');
+  if (urlLang === 'ar' || urlLang === 'en') return urlLang;
   const saved = window.localStorage.getItem('interactive_lab_lang');
-  return saved === 'ar' || saved === 'en' ? saved : 'en';
+  if (saved === 'ar' || saved === 'en') return saved;
+  return /^ar\b/i.test(window.navigator.language || '') ? 'ar' : 'en';
+}
+
+function isPreviewVaultAuthorized(): boolean {
+  if (typeof document === 'undefined') return false;
+  return (
+    document
+      .querySelector('meta[name="qor-preview-authorized"]')
+      ?.getAttribute('content') === '1'
+  );
 }
 
 function getInitialCreatorMode(): boolean {
@@ -51,23 +68,8 @@ function resolveRouteFromLocation(): RouteResolution {
 
   if (requestedLabId) {
     const found = ALL_EXPERIMENTS.find((exp) => exp.id === requestedLabId);
-    if (found && found.status === 'live') {
+    if (found && (found.status === 'live' || found.status === 'scheduled')) {
       return { view: 'lab', experimentId: found.id };
-    }
-    if (found && found.status === 'scheduled') {
-      try {
-        window.history.replaceState({}, '', '/');
-      } catch {
-        // Ignore history API restrictions
-      }
-      return {
-        view: 'gallery',
-        experimentId: '001-black-hole',
-        notice: {
-          en: `"${found.titleEn}" is scheduled for Day ${String(found.day).padStart(2, '0')} — explore live simulations below.`,
-          ar: `تجربة «${found.titleAr}» مجدولة للإطلاق في اليوم ${found.day} — يمكنك تجربة المعامل المتاحة أدناه الآن.`,
-        },
-      };
     }
   }
 
@@ -136,6 +138,7 @@ export default function App() {
 
   // Hidden capture & local preview mode (Shift + S or ?studio=1)
   const [creatorMode, setCreatorMode] = useState<boolean>(getInitialCreatorMode);
+  const previewAuthorized = useMemo(() => isPreviewVaultAuthorized(), []);
 
   const isAr = lang === 'ar';
 
@@ -245,14 +248,28 @@ export default function App() {
     setLocalHtmlPreview(null);
   };
 
+  const isScheduledLocked =
+    !localHtmlPreview &&
+    activeExperiment?.status === 'scheduled' &&
+    !previewAuthorized;
+
+  const previewDraftPath =
+    !localHtmlPreview &&
+    activeExperiment?.status === 'scheduled' &&
+    previewAuthorized
+      ? `/preview-drafts/${activeExperiment.id}`
+      : undefined;
+
   const useHtmlStage =
-    Boolean(localHtmlPreview) || Boolean(activeExperiment?.htmlPath);
+    Boolean(localHtmlPreview) ||
+    Boolean(activeExperiment?.htmlPath) ||
+    Boolean(previewDraftPath);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#050507] text-[#FAFAFA]">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:start-2 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-amber-400 focus:text-[#050507] focus:text-xs focus:font-semibold"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:start-2 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-white focus:text-[#050507] focus:text-xs focus:font-semibold"
       >
         {isAr ? 'الانتقال مباشرة إلى المحتوى' : 'Skip to content'}
       </a>
@@ -283,10 +300,18 @@ export default function App() {
         }
       >
         {view === 'lab' &&
-          (useHtmlStage ? (
+          (isScheduledLocked && activeExperiment ? (
+            <ScheduledLabStage
+              lang={lang}
+              experiment={activeExperiment}
+              onBack={() => navigate('gallery')}
+              onOpenLab={openExperiment}
+            />
+          ) : useHtmlStage ? (
             <HtmlExperimentStage
               lang={lang}
               experiment={activeExperiment}
+              previewDraftPath={previewDraftPath}
               localPreview={localHtmlPreview}
               cinemaMode={cinemaMode}
               creatorMode={creatorMode}
@@ -315,14 +340,7 @@ export default function App() {
       </Suspense>
 
       {!cinemaMode && view !== 'lab' && (
-        <SiteFooter
-          lang={lang}
-          onNavigate={navigate}
-          onUnlockCreator={() => {
-            setCreatorMode(true);
-            navigate('lab');
-          }}
-        />
+        <SiteFooter lang={lang} onNavigate={navigate} />
       )}
     </div>
   );

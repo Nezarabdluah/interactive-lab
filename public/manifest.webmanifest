@@ -1,5 +1,5 @@
 {
-  "name": "QOR",
+  "name": "QOR — Interactive Web Laboratory",
   "short_name": "QOR",
   "description": "An open-source web laboratory of real-time physics, astrophysics, engineering, and generative geometry simulations.",
   "start_url": "/",
@@ -12,6 +12,18 @@
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
+    },
+    {
+      "src": "/brand/qor-mark.png",
+      "sizes": "256x256",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/qor-mark-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }

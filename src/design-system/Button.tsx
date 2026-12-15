@@ -10,9 +10,9 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_STYLES: Record<ButtonVariant, string> = {
   primary:
-    'bg-[#FAFAFA] text-[#050507] hover:bg-white border border-transparent font-semibold',
+    'bg-[#FAFAFA] text-[#050507] hover:bg-white border border-transparent font-semibold shadow-[0_1px_0_rgba(255,255,255,0.4)_inset]',
   accent:
-    'bg-amber-500 text-[#050507] hover:bg-amber-400 border border-transparent font-semibold',
+    'bg-gradient-to-b from-zinc-100 to-zinc-300 text-[#050507] hover:from-white hover:to-zinc-200 border border-white/40 font-semibold shadow-[0_1px_12px_rgba(255,255,255,0.14)]',
   secondary:
     'bg-[#121218] text-zinc-100 hover:bg-[#191922] border border-white/[0.11] hover:border-white/[0.2] font-medium',
   ghost:
@@ -35,7 +35,7 @@ export const Button: React.FC<ButtonProps> = ({
 }) => (
   <button
     type={type}
-    className={`inline-flex items-center justify-center transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 disabled:opacity-50 disabled:pointer-events-none cursor-pointer ${VARIANT_STYLES[variant]} ${SIZE_STYLES[size]} ${className}`}
+    className={`inline-flex items-center justify-center transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 disabled:opacity-50 disabled:pointer-events-none cursor-pointer ${VARIANT_STYLES[variant]} ${SIZE_STYLES[size]} ${className}`}
     {...rest}
   />
 );
