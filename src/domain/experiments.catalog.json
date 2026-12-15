@@ -19,8 +19,7 @@
     "summaryAr": "انكسار الضوء والمناشير وتوجيه الأشعة البصرية بالوقت الحقيقي.",
     "track": "physics",
     "platform": "Cross-Platform",
-    "status": "live",
-    "htmlPath": "/experiments/002-light-bender-lab/index.html"
+    "status": "scheduled"
   },
   {
     "id": "003-ferrofluid-lab",
