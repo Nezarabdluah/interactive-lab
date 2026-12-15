@@ -21,13 +21,22 @@ export const TopNav: React.FC<Props> = ({
   return (
     <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#050507]/85 backdrop-blur-xl">
       <div className="max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-3 sm:gap-8">
-        {/* Zone 1: Clean Brand Wordmark */}
+        {/* Zone 1: Brand Logo + Wordmark + Season Badge */}
         <button
           type="button"
           onClick={() => onNavigate('gallery')}
-          className="font-display text-sm sm:text-[17px] font-semibold text-white hover:text-amber-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="flex items-center gap-2 sm:gap-2.5 font-display text-sm sm:text-[17px] font-semibold text-white hover:text-amber-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
-          {isAr ? SITE_CONFIG.brandAr : SITE_CONFIG.brandEn}
+          <img
+            src={SITE_CONFIG.logo}
+            alt=""
+            aria-hidden="true"
+            className="w-6 h-6 sm:w-7 sm:h-7 rounded-md border border-white/10 shrink-0"
+          />
+          <span>{isAr ? SITE_CONFIG.brandAr : SITE_CONFIG.brandEn}</span>
+          <span className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded border border-amber-400/40 text-[9px] leading-none font-mono-tabular font-medium tracking-widest text-amber-400/90">
+            {isAr ? SITE_CONFIG.seasonBadgeAr : SITE_CONFIG.seasonBadgeEn}
+          </span>
         </button>
 
         {/* Zone 2: Scalable Timeless Site Navigation */}

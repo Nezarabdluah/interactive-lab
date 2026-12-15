@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Interactive Lab — Automated Release Governance & Security Gate
+ * QOR — Automated Release Governance & Security Gate
  *
  * Enforces repository hygiene, secret-leak prevention, standalone HTML safety,
  * file-size budgets, and catalog integrity on every push & Pull Request.
@@ -279,7 +279,7 @@ function validateCatalogIntegrity() {
   return { total, live };
 }
 
-console.log('Interactive Lab — Governance & Security Gate');
+console.log('QOR — Governance & Security Gate');
 console.log('---------------------------------------------');
 
 const scannedSourceCount = scanSecretsInDirectory(path.resolve(ROOT_DIR, 'src'), [

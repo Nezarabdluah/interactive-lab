@@ -1,5 +1,5 @@
 /**
- * Interactive Lab — Lab 01: Gargantua 3D (Cinema-Grade General-Relativity Raymarcher)
+ * QOR — Lab 01: Gargantua 3D (Cinema-Grade General-Relativity Raymarcher)
  *
  * Physics & Rendering Architecture:
  *  - Integrates curved Schwarzschild + Kerr photon geodesics:

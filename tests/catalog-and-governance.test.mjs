@@ -1,5 +1,5 @@
 /**
- * Interactive Lab — Catalog & Governance regression tests.
+ * QOR — Catalog & Governance regression tests.
  *
  * Runs on the built-in Node.js test runner (zero extra dependencies):
  *   npm test

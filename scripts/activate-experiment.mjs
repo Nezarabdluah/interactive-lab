@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Interactive Lab — Safe Experiment Activation Script
+ * QOR — Safe Experiment Activation Script
  *
  * Used by the automated Vault -> Public Pull Request workflow (or locally)
  * to flip a single scheduled experiment to status: 'live' with a verified htmlPath.

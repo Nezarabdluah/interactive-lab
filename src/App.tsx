@@ -7,6 +7,7 @@ import {
 import { ExhibitionGallery } from './features/gallery/ExhibitionGallery';
 import { SiteFooter } from './features/navigation/SiteFooter';
 import { TopNav } from './features/navigation/TopNav';
+import { SITE_CONFIG } from './config/site';
 
 const AboutPage = lazy(() =>
   import('./features/about/AboutPage').then((m) => ({ default: m.AboutPage }))
@@ -150,7 +151,7 @@ export default function App() {
   }, [lang, isAr]);
 
   useEffect(() => {
-    const brand = isAr ? 'المعمل التفاعلي' : 'Interactive Lab';
+    const brand = isAr ? SITE_CONFIG.brandAr : SITE_CONFIG.brandEn;
     let nextDesc = isAr
       ? 'مختبر مفتوح المصدر لمحاكاة الفيزياء والفضاء والهندسة والفن الرياضي مباشرة في المتصفح.'
       : 'A curated open-source laboratory of real-time physics, astrophysics, engineering, and generative web simulations.';
@@ -158,8 +159,8 @@ export default function App() {
     if (view === 'about') {
       document.title = isAr ? `عن المطور — ${brand}` : `About — ${brand}`;
       nextDesc = isAr
-        ? 'تعرّف على المعمل التفاعلي والمشاريع المفتوحة المصدر لنزار على GitHub.'
-        : 'About Interactive Lab and open-source software crafted by Nezar on GitHub.';
+        ? 'تعرّف على QOR والمشاريع المفتوحة المصدر لنزار على GitHub.'
+        : 'About QOR and open-source software crafted by Nezar on GitHub.';
     } else if (view === 'lab' && activeExperiment) {
       const expTitle = isAr ? activeExperiment.titleAr : activeExperiment.titleEn;
       document.title = `${expTitle} — ${brand}`;
@@ -277,7 +278,7 @@ export default function App() {
       <Suspense
         fallback={
           <div className="flex-1 flex items-center justify-center bg-[#050507] text-xs font-mono-tabular text-zinc-500">
-            {isAr ? 'جارٍ تحميل المعمل...' : 'Loading simulation...'}
+            {isAr ? 'جارٍ تحميل QOR...' : 'Loading simulation...'}
           </div>
         }
       >

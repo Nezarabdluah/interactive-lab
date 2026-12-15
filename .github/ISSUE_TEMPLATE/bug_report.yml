@@ -1,5 +1,5 @@
 name: Bug Report
-description: Report a rendering glitch, physics bug, or browser issue in Interactive Lab.
+description: Report a rendering glitch, physics bug, or browser issue in QOR.
 title: "fix: "
 labels: ["bug"]
 body:

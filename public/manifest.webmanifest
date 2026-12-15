@@ -1,6 +1,6 @@
 {
-  "name": "Interactive Lab",
-  "short_name": "Interactive Lab",
+  "name": "QOR",
+  "short_name": "QOR",
   "description": "An open-source web laboratory of real-time physics, astrophysics, engineering, and generative geometry simulations.",
   "start_url": "/",
   "display": "standalone",

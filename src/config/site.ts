@@ -10,14 +10,17 @@ export interface VerifiedGithubRepo {
 }
 
 export const SITE_CONFIG = {
-  brandEn: 'Interactive Lab',
-  brandAr: 'المعمل التفاعلي',
+  brandEn: 'QOR',
+  brandAr: 'QOR',
+  seasonBadgeEn: 'SEASON 01',
+  seasonBadgeAr: 'الموسم 01',
   creatorName: 'Nezar',
   githubUsername: 'Nezarabdluah',
   license: 'MIT',
-  recommendedRepoName: 'interactive-lab',
+  recommendedRepoName: 'qor',
   githubProfileUrl: 'https://github.com/Nezarabdluah',
-  githubRepoUrl: 'https://github.com/Nezarabdluah/interactive-lab',
+  githubRepoUrl: 'https://github.com/Nezarabdluah/qor',
+  logo: '/favicon.svg',
   assets: {
     blackHoleCover: '/og-cover.jpg',
     observatoryBanner: observatoryBannerImg,

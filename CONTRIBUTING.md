@@ -1,6 +1,6 @@
-# Contributing to Interactive Lab
+# Contributing to QOR
 
-Thank you for your interest in contributing to **Interactive Lab**!
+Thank you for your interest in contributing to **QOR**!
 
 ## How to Contribute an Experiment
 

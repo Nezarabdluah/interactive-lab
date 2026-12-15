@@ -20,7 +20,7 @@ export const AboutPage: React.FC<Props> = ({ lang, onOpenLab }) => {
       {/* Editorial Header */}
       <section className="space-y-5">
         <p className="text-xs font-mono-tabular text-amber-400">
-          {isAr ? 'عن المعمل والمطور' : 'About Interactive Lab'}
+          {isAr ? 'عن QOR والمطور' : 'About QOR'}
         </p>
         <h1 className="font-display text-3xl sm:text-5xl font-bold text-white leading-[1.1] text-balance">
           {isAr
@@ -29,7 +29,7 @@ export const AboutPage: React.FC<Props> = ({ lang, onOpenLab }) => {
         </h1>
         <p className="text-sm sm:text-base text-zinc-400 leading-relaxed max-w-2xl">
           {isAr
-            ? 'يبني نزار هذا المعمل لاستكشاف الفيزياء والفضاء والهندسة والزخرفة الرياضية مباشرة في المتصفح — بكود خفيف ومفتوح المصدر متاح للجميع للتجربة والتعلم.'
+            ? 'يبني نزار QOR لاستكشاف الفيزياء والفضاء والهندسة والزخرفة الرياضية مباشرة في المتصفح — بكود خفيف ومفتوح المصدر متاح للجميع للتجربة والتعلم.'
             : 'Crafted by Nezar to explore astrophysics, optics, mechanical engineering, and mathematical art directly in the browser — built lightweight and open source so anyone can play, inspect, and learn.'}
         </p>
         <div className="pt-1">
@@ -49,7 +49,7 @@ export const AboutPage: React.FC<Props> = ({ lang, onOpenLab }) => {
         <div className="relative aspect-[16/9] w-full bg-[#050507]">
           <img
             src={SITE_CONFIG.assets.observatoryBanner}
-            alt={isAr ? 'مختبر البصريات التفاعلي' : 'Interactive Lab optical prism bench'}
+            alt={isAr ? 'QOR — مختبر البصريات التفاعلي' : 'QOR optical prism bench'}
             decoding="async"
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover"

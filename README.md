@@ -1,10 +1,10 @@
 <div align="center">
 
-# Interactive Lab
+# QOR
 
 **An open-source web exhibition of 30 real-time physics, space, engineering, and mathematical art simulations — Lab 01 (Three.js + GLSL 3D) is live today, with 29 more scheduled for daily release.**
 
-[![CI](https://github.com/Nezarabdluah/interactive-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/Nezarabdluah/interactive-lab/actions/workflows/ci.yml)
+[![CI](https://github.com/Nezarabdluah/qor/actions/workflows/ci.yml/badge.svg)](https://github.com/Nezarabdluah/qor/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-F59E0B.svg)](LICENSE)
 [![React 19](https://img.shields.io/badge/React-19-18181B?logo=react&logoColor=61DAFB)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-7.0-18181B?logo=typescript&logoColor=3178C6)](https://www.typescriptlang.org/)
@@ -18,7 +18,7 @@
 
 ## Overview
 
-**Interactive Lab** is a permanent, open-source browser observatory crafted by **[Nezar](https://github.com/Nezarabdluah)**. Every experiment is designed to run smoothly straight in the browser with zero heavy dependencies, real-time tactile controls, and clean readable source code.
+**QOR** is a permanent, open-source browser observatory crafted by **[Nezar](https://github.com/Nezarabdluah)**. Every experiment is designed to run smoothly straight in the browser with zero heavy dependencies, real-time tactile controls, and clean readable source code.
 
 **Season 01 status:** the catalog is fully designed (30 experiments), and **Day 01 — the relativistic black hole — is live today** as a native **Three.js + GLSL** 3D simulation. The remaining **29 experiments are scheduled** and ship one per day as standalone HTML labs.
 
@@ -35,7 +35,7 @@
 
 ## Season 01 — 30-Day Release Index
 
-Interactive Lab releases one new open-source simulation per day into this permanent browser catalog.
+QOR releases one new open-source simulation per day into this permanent browser catalog.
 
 | Day | Experiment | Track | Device Tier | Status |
 | :-: | :--- | :--- | :--- | :---: |
@@ -77,7 +77,7 @@ Interactive Lab releases one new open-source simulation per day into this perman
 Built with **React 19**, **TypeScript**, **Three.js (WebGL / GLSL)**, **Vite**, and **Tailwind CSS v4** following a clean feature-sliced structure:
 
 ```text
-interactive-lab/
+qor/
 ├── .github/
 │   ├── CODEOWNERS                  # Owner approval gate (@Nezarabdluah) on all PRs
 │   ├── dependabot.yml              # Weekly automated npm & GitHub Actions security updates
@@ -90,7 +90,7 @@ interactive-lab/
 ├── tests/
 │   └── catalog-and-governance.test.mjs  # node:test regression suite (zero extra deps)
 ├── public/
-│   ├── favicon.svg                 # Custom obsidian & solar-amber brand icon
+│   ├── favicon.svg                 # QOR brand icon (traced SVG, lightweight)
 │   ├── manifest.webmanifest        # Web App Manifest for home-screen install metadata
 │   ├── og-cover.jpg                # Open Graph / Twitter card cover (served at /og-cover.jpg)
 │   ├── robots.txt                  # Search engine crawler policy
@@ -131,8 +131,8 @@ interactive-lab/
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/Nezarabdluah/interactive-lab.git
-cd interactive-lab
+git clone https://github.com/Nezarabdluah/qor.git
+cd qor
 
 # 2. Install dependencies
 npm install
@@ -158,7 +158,7 @@ npm run build               # production build
 
 ## Governed Automated Release Pipeline
 
-Interactive Lab enforces strict quality and security checks before any experiment goes live:
+QOR enforces strict quality and security checks before any experiment goes live:
 
 - **Pull-Request-Only Releases:** New experiments are promoted via Pull Requests (`release/<experiment-id>`) gated by `CODEOWNERS` (`@Nezarabdluah`) and Branch Protection.
 - **Automated Security Gate (`npm run verify:governance`):** Scans every push and PR for accidental secret leaks, oversized payloads (>2 MB), unverified external script hosts, unsafe parent-frame access, and broken catalog paths.

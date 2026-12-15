@@ -534,7 +534,7 @@ export const LabStage: React.FC<Props> = ({
 
           {cinemaMode && (
             <div className="pointer-events-none absolute top-4 start-5 text-[11px] font-mono-tabular text-zinc-300/45 tracking-wide">
-              Interactive Lab
+              QOR
             </div>
           )}
 
