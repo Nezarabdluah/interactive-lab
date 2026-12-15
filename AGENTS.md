@@ -97,23 +97,28 @@ the private vault.
 | Item | Value |
 | --- | --- |
 | Account ID | held in the private vault — not published here |
-| Live site | **https://interactive-lab-842.pages.dev** |
-| Pages project | `interactive-lab` (production branch `main`) |
-| Source | GitHub `Nezarabdluah/interactive-lab` @ `main` (connected 2026-12-14) |
+| Live site | **https://qor-lab.pages.dev** |
+| Pages project | `qor-lab` (production branch `main`) |
+| Source | GitHub `Nezarabdluah/qor` @ `main` (renamed from `interactive-lab` 2026-12-15) |
 | Build command | `npm run build` |
 | Output directory | `dist` |
 | MCP server | `cloudflare` (remote, `https://mcp.cloudflare.com/mcp`) |
 | CLI | `cf` (global npm) — see `~/.config/opencode/AGENTS.md` |
 
-Useful dashboard path: **Workers & Pages → `interactive-lab` → Settings → Build**
+Useful dashboard path: **Workers & Pages → `qor-lab` → Settings → Build**
 (project URL is `/pages/view/<name>`, *not* `/pages/<name>` — the short form 404s).
+
+> **Legacy:** the old project `interactive-lab` → `interactive-lab-842.pages.dev`
+> is disconnected and scheduled for deletion once `qor-lab` deploys. The GitHub
+> repository was renamed `interactive-lab` → `qor` (same repo id `1497340242`;
+> old URLs redirect).
 
 ### Error `8000011` — how it was actually fixed
 
 `POST …/pages/projects/<name>/source` failed with
 `8000011 There is an internal issue with your Cloudflare Pages Git installation`
 even though the **Cloudflare Workers and Pages** GitHub App was installed and all
-IDs were correct (`owner_id 119766708`, `repo_id 1493637863`).
+IDs were correct (`owner_id 119766708`, repo id = the repository's numeric id).
 
 Root cause: the Cloudflare **account** had no link to that GitHub App
 installation. No API or CLI call can create it — the docs state plainly that
