@@ -8,7 +8,7 @@ export interface PagesEnv {
   };
   /** Secret key used to authorize /_preview-auth and sign the HttpOnly preview cookie */
   STUDIO_PREVIEW_SECRET?: string;
-  /** Optional private GitHub vault repo in "owner/repo" form (e.g. "Nezarabdluah/interactive-lab-vault") */
+  /** Optional private GitHub vault repo in "owner/repo" form */
   VAULT_GITHUB_REPO?: string;
   /** Optional fine-grained PAT with Contents: Read on the private vault repository */
   VAULT_GITHUB_TOKEN?: string;
