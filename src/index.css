@@ -2,7 +2,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ============================================================================
-   Interactive Lab — Unified Design System Tokens
+   QOR — Unified Design System Tokens
    Monochrome Pure Obsidian (60%) · Neutral Graphite Surfaces (30%) · Solar Amber (10%)
    ============================================================================ */
 :root {

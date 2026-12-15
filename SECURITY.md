@@ -2,7 +2,7 @@
 
 ## Architectural Safeguards
 
-Interactive Lab enforces defense-in-depth across its repository pipeline and browser runtime:
+QOR enforces defense-in-depth across its repository pipeline and browser runtime:
 
 1. **Sandboxed Experiment Execution:** Standalone HTML simulations render inside an isolated iframe (`sandbox="allow-scripts allow-pointer-lock allow-downloads"`, `referrerPolicy="no-referrer"`) without `allow-same-origin` or `allow-top-navigation`, preventing simulations from reading parent storage, cookies, or redirecting the host site.
 2. **Pull-Request-Only Release Governance:** Automated releases from the private vault never push directly to `main`. Every release opens a Pull Request gated by `CODEOWNERS`, Branch Protection, and automated CI checks.
@@ -11,7 +11,7 @@ Interactive Lab enforces defense-in-depth across its repository pipeline and bro
 
 ## Reporting a Vulnerability
 
-If you discover a security issue in Interactive Lab or any published simulation, please open a private security advisory on GitHub at:
-`https://github.com/Nezarabdluah/interactive-lab/security/advisories/new`
+If you discover a security issue in QOR or any published simulation, please open a private security advisory on GitHub at:
+`https://github.com/Nezarabdluah/qor/security/advisories/new`
 
 Please do not post exploit details in public issues before a fix is released.

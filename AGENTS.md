@@ -1,4 +1,4 @@
-# AGENTS.md — Interactive Lab
+# AGENTS.md — QOR
 
 Operating manual for any AI agent (or human) working in this repository.
 

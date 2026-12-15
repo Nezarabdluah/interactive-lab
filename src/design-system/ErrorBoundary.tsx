@@ -24,7 +24,7 @@ export class ErrorBoundary extends React.Component<
         <div className="min-h-screen bg-[#050507] text-[#FAFAFA] flex items-center justify-center p-6">
           <div className="surface-card max-w-md w-full rounded-2xl p-8 text-center space-y-5">
             <div className="font-mono-tabular text-xs text-amber-400">
-              Interactive Lab
+              QOR
             </div>
             <h1 className="font-display text-xl font-semibold text-white">
               {isAr
