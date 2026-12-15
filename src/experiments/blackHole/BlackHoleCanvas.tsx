@@ -1,12 +1,14 @@
 import React, {
   forwardRef,
   useEffect,
+  useId,
   useImperativeHandle,
   useRef,
 } from 'react';
 import * as THREE from 'three';
 import {
   BlackHoleCameraPreset,
+  BlackHoleInteractionMode,
   BlackHoleParams,
   BlackHoleTelemetry,
   QualityMode,
@@ -20,6 +22,7 @@ import {
 export interface BlackHoleCanvasHandle {
   launchBurst: () => void;
   spawnBinary: () => void;
+  dropSupergiant: () => void;
   triggerJetPulse: () => void;
   resetSimulation: () => void;
   setCameraPreset: (preset: BlackHoleCameraPreset) => void;
@@ -34,6 +37,7 @@ interface Props {
   qualityMode: QualityMode;
   isPaused: boolean;
   lockTouchScroll?: boolean;
+  interactionMode?: BlackHoleInteractionMode;
   onTelemetry: (t: BlackHoleTelemetry) => void;
   onUserInteract: () => void;
   onZoomChange?: (nextZoom: number) => void;
@@ -51,12 +55,13 @@ interface Star3D {
   g: number;
   b: number;
   isDebris: boolean;
+  isSupergiant?: boolean;
   life: number;
   trail: Float32Array; // ring/shift buffer of MAX_TRAIL * 3 floats
   trailLen: number;
 }
 
-const MAX_STARS = 110;
+const MAX_STARS = 145;
 const MAX_TRAIL = 30;
 const FOV_DEG = 46;
 const FOV_RAD = (FOV_DEG * Math.PI) / 180;
@@ -71,6 +76,7 @@ const _worldUp = new THREE.Vector3(0, 1, 0);
 const _rayDir = new THREE.Vector3();
 const _spawnPos = new THREE.Vector3();
 const _tangent = new THREE.Vector3();
+const _launchDir = new THREE.Vector3();
 
 const STAR_PALETTE: Array<[number, number, number]> = [
   [1.0, 0.96, 0.88], // Incandescent white-gold
@@ -137,6 +143,7 @@ export const BlackHoleCanvas = forwardRef<BlackHoleCanvasHandle, Props>(
       qualityMode,
       isPaused,
       lockTouchScroll = true,
+      interactionMode = 'orbit',
       onTelemetry,
       onUserInteract,
       onZoomChange,
@@ -147,11 +154,24 @@ export const BlackHoleCanvas = forwardRef<BlackHoleCanvasHandle, Props>(
     const canvasElRef = useRef<HTMLCanvasElement | null>(null);
     const audioRef = useRef<CosmicAudioEngine | null>(null);
     const renderNowRef = useRef<(() => void) | null>(null);
+    const glowFilterId = useId();
+
+    // Imperative SVG refs for zero-rerender 60fps slingshot aiming overlay
+    const aimSvgRef = useRef<SVGSVGElement | null>(null);
+    const aimTensionRef = useRef<SVGLineElement | null>(null);
+    const aimVectorRef = useRef<SVGLineElement | null>(null);
+    const aimArrowRef = useRef<SVGPolygonElement | null>(null);
+    const aimAnchorOuterRef = useRef<SVGCircleElement | null>(null);
+    const aimAnchorInnerRef = useRef<SVGCircleElement | null>(null);
+    const aimCurveRef = useRef<SVGPathElement | null>(null);
+    const aimBadgeGroupRef = useRef<SVGGElement | null>(null);
+    const aimBadgeTextRef = useRef<SVGTextElement | null>(null);
 
     const paramsRef = useRef<BlackHoleParams>(params);
     const qualityRef = useRef<QualityMode>(qualityMode);
     const pausedRef = useRef<boolean>(isPaused);
     const lockTouchRef = useRef<boolean>(lockTouchScroll);
+    const interactionModeRef = useRef<BlackHoleInteractionMode>(interactionMode);
     const onTelemetryRef = useRef(onTelemetry);
     const onUserInteractRef = useRef(onUserInteract);
     const onZoomChangeRef = useRef(onZoomChange);
@@ -160,6 +180,7 @@ export const BlackHoleCanvas = forwardRef<BlackHoleCanvasHandle, Props>(
     qualityRef.current = qualityMode;
     pausedRef.current = isPaused;
     lockTouchRef.current = lockTouchScroll;
+    interactionModeRef.current = interactionMode;
     onTelemetryRef.current = onTelemetry;
     onUserInteractRef.current = onUserInteract;
     onZoomChangeRef.current = onZoomChange;
@@ -167,6 +188,12 @@ export const BlackHoleCanvas = forwardRef<BlackHoleCanvasHandle, Props>(
     useEffect(() => {
       audioRef.current?.setPaused(isPaused);
     }, [isPaused]);
+
+    useEffect(() => {
+      if (interactionMode !== 'slingshot' && aimSvgRef.current) {
+        aimSvgRef.current.style.opacity = '0';
+      }
+    }, [interactionMode]);
 
     // 3D simulation & orbital camera state held strictly in ref (zero React re-renders per frame)
     const simRef = useRef({
@@ -196,7 +223,8 @@ export const BlackHoleCanvas = forwardRef<BlackHoleCanvasHandle, Props>(
       vz: number,
       size: number,
       color: [number, number, number],
-      isDebris = false
+      isDebris = false,
+      isSupergiant = false
     ) => {
       const st = simRef.current;
       const trail = new Float32Array(MAX_TRAIL * 3);
@@ -215,6 +243,7 @@ export const BlackHoleCanvas = forwardRef<BlackHoleCanvasHandle, Props>(
         g: color[1],
         b: color[2],
         isDebris,
+        isSupergiant,
         life: 1.0,
         trail,
         trailLen: 1,
@@ -274,6 +303,49 @@ export const BlackHoleCanvas = forwardRef<BlackHoleCanvasHandle, Props>(
       audioRef.current?.playLaunchWhoosh(0.65);
     };
 
+    const dropSupergiantInternal = () => {
+      const st = simRef.current;
+      const p = paramsRef.current;
+      const rs = 0.88 + 0.16 * p.gravity;
+      // Spawn on a dramatic grazing trajectory perpendicular to the current view yaw
+      // so the blue supergiant always sweeps clearly across the frame into the Roche limit.
+      const entryAngle = st.yaw + Math.PI * 0.44;
+      const r = rs * 6.35;
+      const x = Math.cos(entryAngle) * r;
+      const z = Math.sin(entryAngle) * r;
+      const y = rs * 1.15;
+
+      const vCirc = Math.sqrt((18.0 * p.gravity) / r);
+      // Slightly sub-circular tangential velocity + inward plunge grazes the Roche limit
+      const tangSpeed = vCirc * 0.66;
+      const inwardSpeed = vCirc * 0.22;
+      const vx = -Math.sin(entryAngle) * tangSpeed - Math.cos(entryAngle) * inwardSpeed;
+      const vz = Math.cos(entryAngle) * tangSpeed - Math.sin(entryAngle) * inwardSpeed;
+      const vy = -0.28;
+
+      // Primary Blue Supergiant core
+      addStar(x, y, z, vx, vy, vz, 3.85, [0.56, 0.88, 1.0], false, true);
+
+      // Luminous blue-white coronal envelope knots trailing the supergiant
+      for (let i = 0; i < 6; i++) {
+        const spread = 0.42;
+        addStar(
+          x + (Math.random() - 0.5) * spread,
+          y + (Math.random() - 0.5) * spread * 0.65,
+          z + (Math.random() - 0.5) * spread,
+          vx + (Math.random() - 0.5) * 0.22,
+          vy + (Math.random() - 0.5) * 0.14,
+          vz + (Math.random() - 0.5) * 0.22,
+          1.15 + Math.random() * 0.65,
+          i % 2 === 0 ? [0.68, 0.92, 1.0] : [0.95, 0.97, 1.0],
+          false,
+          false
+        );
+      }
+
+      audioRef.current?.playLaunchWhoosh(1.0);
+    };
+
     const triggerJetPulseInternal = () => {
       simRef.current.jetPulse = 1.25;
       audioRef.current?.playJetSurge();
@@ -313,6 +385,7 @@ export const BlackHoleCanvas = forwardRef<BlackHoleCanvasHandle, Props>(
     useImperativeHandle(ref, () => ({
       launchBurst: launchBurstInternal,
       spawnBinary: spawnBinaryInternal,
+      dropSupergiant: dropSupergiantInternal,
       triggerJetPulse: triggerJetPulseInternal,
       resetSimulation: resetSimulationInternal,
       setCameraPreset: setCameraPresetInternal,
@@ -478,6 +551,14 @@ export const BlackHoleCanvas = forwardRef<BlackHoleCanvasHandle, Props>(
       let lastAppliedW = 0;
       let lastAppliedH = 0;
       let lastAppliedDpr = 0;
+      let hasInitializedDist = false;
+
+      const computePortraitScale = (w: number, h: number) => {
+        const aspect = w / Math.max(1, h);
+        return aspect >= 1
+          ? 1.0
+          : Math.max(1.0, Math.min(1.82, 1 / Math.max(0.55, aspect * 1.12)));
+      };
 
       const applyResolution = () => {
         if (disposed) return;
@@ -500,6 +581,12 @@ export const BlackHoleCanvas = forwardRef<BlackHoleCanvasHandle, Props>(
         lastAppliedDpr = dpr;
         st.width = w;
         st.height = h;
+
+        if (!hasInitializedDist) {
+          hasInitializedDist = true;
+          const baseDist = 23.0 - ((paramsRef.current.zoom - 0.65) / 1.45) * 12.2;
+          st.distance = baseDist * computePortraitScale(w, h);
+        }
 
         renderer.setPixelRatio(dpr);
         renderer.setSize(w, h, false);
@@ -538,15 +625,182 @@ export const BlackHoleCanvas = forwardRef<BlackHoleCanvasHandle, Props>(
       resizeObserver.observe(container);
 
       // ------------------------------------------------------------------
-      // 3D Orbit Camera & Tap-to-Sling 3D Star Pointer Controls
+      // 3D Orbit Camera, Tap-to-Sling & Vector Slingshot Aim Controls
       // ------------------------------------------------------------------
       const activePointers = new Map<number, { x: number; y: number }>();
       let dragPointerId: number | null = null;
+      let dragMode: BlackHoleInteractionMode = 'orbit';
       let pointerDownPt: { x: number; y: number } | null = null;
       let lastDragPt: { x: number; y: number } | null = null;
       let totalDragDist = 0;
       let pinchStartDist: number | null = null;
       let pinchStartZoom = 1;
+
+      const hideAimOverlay = () => {
+        if (aimSvgRef.current) {
+          aimSvgRef.current.style.opacity = '0';
+        }
+      };
+
+      const updateAimOverlay = (
+        anchor: { x: number; y: number },
+        curr: { x: number; y: number }
+      ) => {
+        const svg = aimSvgRef.current;
+        if (!svg) return;
+        const dx = anchor.x - curr.x;
+        const dy = anchor.y - curr.y;
+        const pullPx = Math.hypot(dx, dy);
+        if (pullPx < 6) {
+          svg.style.opacity = '0';
+          return;
+        }
+
+        const maxPullPx = Math.max(85, Math.min(st.width, st.height) * 0.42);
+        const power = Math.min(1, pullPx / maxPullPx);
+        const speedC = 0.18 + power * 0.72;
+        const nx = dx / pullPx;
+        const ny = dy / pullPx;
+        const clampedLen = Math.min(pullPx, maxPullPx) * 1.15;
+        const tipX = anchor.x + nx * clampedLen;
+        const tipY = anchor.y + ny * clampedLen;
+
+        svg.style.opacity = '1';
+
+        aimTensionRef.current?.setAttribute('x1', anchor.x.toFixed(1));
+        aimTensionRef.current?.setAttribute('y1', anchor.y.toFixed(1));
+        aimTensionRef.current?.setAttribute('x2', curr.x.toFixed(1));
+        aimTensionRef.current?.setAttribute('y2', curr.y.toFixed(1));
+
+        aimAnchorOuterRef.current?.setAttribute('cx', anchor.x.toFixed(1));
+        aimAnchorOuterRef.current?.setAttribute('cy', anchor.y.toFixed(1));
+        aimAnchorInnerRef.current?.setAttribute('cx', anchor.x.toFixed(1));
+        aimAnchorInnerRef.current?.setAttribute('cy', anchor.y.toFixed(1));
+
+        aimVectorRef.current?.setAttribute('x1', anchor.x.toFixed(1));
+        aimVectorRef.current?.setAttribute('y1', anchor.y.toFixed(1));
+        aimVectorRef.current?.setAttribute('x2', tipX.toFixed(1));
+        aimVectorRef.current?.setAttribute('y2', tipY.toFixed(1));
+
+        // Crisp arrowhead triangle at (tipX, tipY)
+        const headLen = 11;
+        const headHalfW = 5.2;
+        const baseX = tipX - nx * headLen;
+        const baseY = tipY - ny * headLen;
+        const perpX = -ny * headHalfW;
+        const perpY = nx * headHalfW;
+        aimArrowRef.current?.setAttribute(
+          'points',
+          `${tipX.toFixed(1)},${tipY.toFixed(1)} ${(baseX + perpX).toFixed(1)},${(baseY + perpY).toFixed(1)} ${(baseX - perpX).toFixed(1)},${(baseY - perpY).toFixed(1)}`
+        );
+
+        // Subtle curved trajectory preview gently bending toward the black hole center
+        const cx = st.width * 0.5;
+        const cy = st.height * 0.5;
+        const farX = anchor.x + nx * (clampedLen * 1.65);
+        const farY = anchor.y + ny * (clampedLen * 1.65);
+        const ctrlX = tipX + (cx - tipX) * 0.16;
+        const ctrlY = tipY + (cy - tipY) * 0.16;
+        const endX = farX + (cx - farX) * 0.28;
+        const endY = farY + (cy - farY) * 0.28;
+        aimCurveRef.current?.setAttribute(
+          'd',
+          `M ${anchor.x.toFixed(1)} ${anchor.y.toFixed(1)} Q ${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${endX.toFixed(1)} ${endY.toFixed(1)}`
+        );
+
+        // Speed badge positioned safely inside viewport near the arrow tip
+        const badgeX = Math.max(46, Math.min(st.width - 46, tipX + nx * 24));
+        const badgeY = Math.max(24, Math.min(st.height - 24, tipY + ny * 20 - 12));
+        aimBadgeGroupRef.current?.setAttribute(
+          'transform',
+          `translate(${badgeX.toFixed(1)}, ${badgeY.toFixed(1)})`
+        );
+        if (aimBadgeTextRef.current) {
+          aimBadgeTextRef.current.textContent = `${speedC.toFixed(2)} c`;
+        }
+      };
+
+      const launchSlingshotStar = (
+        anchor: { x: number; y: number },
+        curr: { x: number; y: number }
+      ) => {
+        const dxScreen = anchor.x - curr.x;
+        const dyScreen = -(anchor.y - curr.y); // Invert screen Y for +camUp
+        const pullPx = Math.hypot(dxScreen, dyScreen);
+        if (pullPx < 10) {
+          launchStarFromScreenTap(anchor.x, anchor.y);
+          return;
+        }
+
+        const ndcX = (anchor.x / Math.max(1, st.width)) * 2 - 1;
+        const ndcY = -(anchor.y / Math.max(1, st.height)) * 2 + 1;
+        const aspect = st.width / Math.max(1, st.height);
+
+        _rayDir
+          .copy(_camForward)
+          .addScaledVector(_camRight, ndcX * aspect * FOV_SCALE)
+          .addScaledVector(_camUp, ndcY * FOV_SCALE)
+          .normalize();
+
+        const denom = _rayDir.dot(_camForward);
+        const t = Math.max(
+          2.5,
+          Math.min(40, -_camPos.dot(_camForward) / Math.max(0.1, denom))
+        );
+        _spawnPos.copy(_camPos).addScaledVector(_rayDir, t);
+
+        const rs = 0.88 + 0.16 * paramsRef.current.gravity;
+        const minR = rs * 2.4;
+        if (_spawnPos.length() < minR) {
+          _spawnPos.normalize().multiplyScalar(minR);
+        }
+
+        const maxPullPx = Math.max(85, Math.min(st.width, st.height) * 0.42);
+        const power = Math.min(1, pullPx / maxPullPx);
+        const orbitalR = Math.max(3.0, _spawnPos.length());
+        const vCirc = Math.sqrt((18.0 * paramsRef.current.gravity) / orbitalR);
+        const simSpeed = vCirc * (0.42 + power * 1.18);
+
+        _launchDir
+          .copy(_camRight)
+          .multiplyScalar(dxScreen / pullPx)
+          .addScaledVector(_camUp, dyScreen / pullPx)
+          .normalize();
+
+        const vx = _launchDir.x * simSpeed;
+        const vy = _launchDir.y * simSpeed;
+        const vz = _launchDir.z * simSpeed;
+
+        // Primary slingshot star + luminous trailing plasma sparks
+        addStar(
+          _spawnPos.x,
+          _spawnPos.y,
+          _spawnPos.z,
+          vx,
+          vy,
+          vz,
+          2.15,
+          power > 0.65 ? [0.74, 0.92, 1.0] : [1.0, 0.92, 0.72],
+          false,
+          false
+        );
+        for (let i = 0; i < 4; i++) {
+          const pal = STAR_PALETTE[i % STAR_PALETTE.length];
+          addStar(
+            _spawnPos.x + (Math.random() - 0.5) * 0.28,
+            _spawnPos.y + (Math.random() - 0.5) * 0.28,
+            _spawnPos.z + (Math.random() - 0.5) * 0.28,
+            vx * (0.94 + Math.random() * 0.12),
+            vy * (0.94 + Math.random() * 0.12),
+            vz * (0.94 + Math.random() * 0.12),
+            0.85 + Math.random() * 0.55,
+            pal,
+            false,
+            false
+          );
+        }
+        audioRef.current?.playLaunchWhoosh(0.55 + power * 0.45);
+      };
 
       const getLocalPoint = (e: PointerEvent) => {
         const rect = canvas.getBoundingClientRect();
@@ -572,7 +826,7 @@ export const BlackHoleCanvas = forwardRef<BlackHoleCanvasHandle, Props>(
 
         // Intersect ray with plane passing through origin perpendicular to camera forward
         const denom = _rayDir.dot(_camForward);
-        const t = Math.max(2.5, Math.min(18, -_camPos.dot(_camForward) / Math.max(0.1, denom)));
+        const t = Math.max(2.5, Math.min(40, -_camPos.dot(_camForward) / Math.max(0.1, denom)));
         _spawnPos.copy(_camPos).addScaledVector(_rayDir, t);
 
         const dist = _spawnPos.length();
@@ -620,6 +874,7 @@ export const BlackHoleCanvas = forwardRef<BlackHoleCanvasHandle, Props>(
         onUserInteractRef.current();
 
         if (activePointers.size === 2 && onZoomChangeRef.current) {
+          hideAimOverlay();
           dragPointerId = null;
           pointerDownPt = null;
           lastDragPt = null;
@@ -631,10 +886,14 @@ export const BlackHoleCanvas = forwardRef<BlackHoleCanvasHandle, Props>(
 
         if (activePointers.size === 1) {
           dragPointerId = e.pointerId;
+          dragMode = interactionModeRef.current;
           pointerDownPt = pt;
           lastDragPt = pt;
           totalDragDist = 0;
-          st.isDragging = true;
+          st.isDragging = dragMode === 'orbit';
+          if (dragMode === 'slingshot') {
+            updateAimOverlay(pt, pt);
+          }
         }
       };
 
@@ -661,11 +920,15 @@ export const BlackHoleCanvas = forwardRef<BlackHoleCanvasHandle, Props>(
           const dx = pt.x - lastDragPt.x;
           const dy = pt.y - lastDragPt.y;
           totalDragDist += Math.hypot(dx, dy);
-          st.targetYaw -= dx * 0.0068;
-          st.targetPitch = Math.max(
-            -1.28,
-            Math.min(1.28, st.targetPitch + dy * 0.0058)
-          );
+          if (dragMode === 'slingshot' && pointerDownPt) {
+            updateAimOverlay(pointerDownPt, pt);
+          } else {
+            st.targetYaw -= dx * 0.0068;
+            st.targetPitch = Math.max(
+              -1.28,
+              Math.min(1.28, st.targetPitch + dy * 0.0058)
+            );
+          }
           lastDragPt = pt;
         }
       };
@@ -677,7 +940,11 @@ export const BlackHoleCanvas = forwardRef<BlackHoleCanvasHandle, Props>(
         }
 
         if (dragPointerId === e.pointerId) {
-          if (pointerDownPt && totalDragDist < 8) {
+          const pt = getLocalPoint(e);
+          if (dragMode === 'slingshot' && pointerDownPt) {
+            hideAimOverlay();
+            launchSlingshotStar(pointerDownPt, pt);
+          } else if (pointerDownPt && totalDragDist < 8) {
             launchStarFromScreenTap(pointerDownPt.x, pointerDownPt.y);
           }
           dragPointerId = null;
@@ -689,6 +956,7 @@ export const BlackHoleCanvas = forwardRef<BlackHoleCanvasHandle, Props>(
 
       const handlePointerCancel = (e: PointerEvent) => {
         activePointers.delete(e.pointerId);
+        hideAimOverlay();
         pinchStartDist = null;
         dragPointerId = null;
         pointerDownPt = null;
@@ -799,8 +1067,11 @@ export const BlackHoleCanvas = forwardRef<BlackHoleCanvasHandle, Props>(
         st.yaw += (st.targetYaw - st.yaw) * camDamp;
         st.pitch += (st.targetPitch - st.pitch) * camDamp;
 
-        // Wide cinematic space framing (23.0 establishing shot -> 10.8 close pass, never clipping the disk!)
-        const targetDist = 23.0 - ((p.zoom - 0.65) / 1.45) * 12.2;
+        // Wide cinematic space framing (23.0 establishing shot -> 10.8 close pass)
+        // Portrait-adaptive pullback keeps the full disk & lensed arches unclipped on 9:16 mobile
+        const portraitScale = computePortraitScale(st.width, st.height);
+        const baseTargetDist = 23.0 - ((p.zoom - 0.65) / 1.45) * 12.2;
+        const targetDist = baseTargetDist * portraitScale;
         st.distance += (targetDist - st.distance) * camDamp;
 
         const cosP = Math.cos(st.pitch);
@@ -866,7 +1137,33 @@ export const BlackHoleCanvas = forwardRef<BlackHoleCanvasHandle, Props>(
 
             // Shed tidal disruption sparks near Roche limit!
             if (
+              s.isSupergiant &&
+              r < rs * 4.4 &&
+              st.stars.length < MAX_STARS - 2 &&
+              Math.random() < dt * 28.0
+            ) {
+              // Dramatic golden-white tidal ribbon spaghettification along the radial tidal axis
+              const invR = 1 / Math.max(0.2, r);
+              const radialSign = Math.random() < 0.5 ? 1 : -1;
+              const stretch = 0.24 + Math.random() * 0.22;
+              const isHotCore = Math.random() < 0.35;
+              s.r = Math.min(1.0, s.r + dt * 0.42);
+              s.g = Math.min(0.95, s.g + dt * 0.08);
+              addStar(
+                s.x + (s.x * invR) * radialSign * stretch + (Math.random() - 0.5) * 0.14,
+                s.y + (s.y * invR) * radialSign * stretch + (Math.random() - 0.5) * 0.12,
+                s.z + (s.z * invR) * radialSign * stretch + (Math.random() - 0.5) * 0.14,
+                s.vx * (0.86 + Math.random() * 0.14) - (s.x * invR) * radialSign * 0.55,
+                s.vy * 0.9 + (Math.random() - 0.5) * 0.35,
+                s.vz * (0.86 + Math.random() * 0.14) - (s.z * invR) * radialSign * 0.55,
+                isHotCore ? 0.92 : 0.68,
+                isHotCore ? [1.0, 0.94, 0.74] : [1.0, 0.76, 0.3],
+                true,
+                false
+              );
+            } else if (
               !s.isDebris &&
+              !s.isSupergiant &&
               r < rs * 2.75 &&
               st.stars.length < MAX_STARS - 2 &&
               Math.random() < dt * 9.0
@@ -915,9 +1212,16 @@ export const BlackHoleCanvas = forwardRef<BlackHoleCanvasHandle, Props>(
           // Swallowed by Event Horizon -> GPU Impact Flare + Celestial Audio Chime!
           if (r < rs * 1.55) {
             st.consumedCount++;
-            st.flashIntensity = Math.min(1.35, st.flashIntensity + (s.isDebris ? 0.2 : 0.78));
+            st.flashIntensity = Math.min(
+              1.5,
+              st.flashIntensity + (s.isSupergiant ? 1.15 : s.isDebris ? 0.2 : 0.78)
+            );
             st.flashDir.set(s.x, s.y, s.z).normalize();
-            if (!s.isDebris) {
+            if (s.isSupergiant) {
+              st.jetPulse = Math.max(st.jetPulse, 1.32);
+              audioRef.current?.playHorizonConsumption(1.0);
+              audioRef.current?.playJetSurge();
+            } else if (!s.isDebris) {
               st.jetPulse = Math.min(1.2, st.jetPulse + 0.22);
               audioRef.current?.playHorizonConsumption(Math.min(1, 0.5 + speed * 0.08));
             }
@@ -999,11 +1303,21 @@ export const BlackHoleCanvas = forwardRef<BlackHoleCanvasHandle, Props>(
         renderer.clearDepth();
         renderer.render(fxScene, perspCam);
 
-        // Update interactive drag-wind SFX & push telemetry at 5 Hz
+        // Update interactive drag-wind SFX & push telemetry at ~7 Hz
         const camVelocity = Math.hypot(st.targetYaw - st.yaw, st.targetPitch - st.pitch) * 2.4;
         if (now - lastTelemetryPush > 140) {
           lastTelemetryPush = now;
           audioRef.current?.updateMotionWind(st.isDragging ? camVelocity : 0, p.zoom);
+
+          // Schwarzschild gravitational time dilation: dt_earth / dt_horizon = 1 / sqrt(1 - rs / r)
+          const unscaledDist = st.distance / portraitScale;
+          const proximity = 1 - Math.max(0, Math.min(1, (unscaledDist - 10.8) / 12.2));
+          const rOverRs =
+            1.0 +
+            Math.pow(1 - proximity * 0.96, 2.1) * (4.8 / Math.pow(p.gravity, 0.75)) +
+            0.003;
+          const timeDilationFactor = Number((1 / Math.sqrt(1 - 1 / rOverRs)).toFixed(2));
+
           onTelemetryRef.current({
             fps: currentFps,
             activeParticles: starDrawCount,
@@ -1012,6 +1326,8 @@ export const BlackHoleCanvas = forwardRef<BlackHoleCanvasHandle, Props>(
             peakVelocityC: Number(
               Math.min(0.996, 0.42 + p.spin * 0.24 + peakSpeed * 0.045).toFixed(3)
             ),
+            cameraDistance: Number(unscaledDist.toFixed(2)),
+            timeDilationFactor,
             resolvedQuality: st.resolvedQuality,
             pointerCoords: st.pointerCoords
               ? {
@@ -1102,11 +1418,107 @@ export const BlackHoleCanvas = forwardRef<BlackHoleCanvasHandle, Props>(
 
     return (
       <div
-        ref={mountRef}
-        className={`relative h-full w-full cursor-grab active:cursor-grabbing select-none bg-[#050507] ${
-          lockTouchScroll ? 'touch-none' : 'touch-pan-y'
-        }`}
-      />
+        className={`relative h-full w-full select-none bg-[#050507] ${
+          interactionMode === 'slingshot'
+            ? 'cursor-crosshair'
+            : 'cursor-grab active:cursor-grabbing'
+        } ${lockTouchScroll ? 'touch-none' : 'touch-pan-y'}`}
+      >
+        <div ref={mountRef} className="h-full w-full" />
+
+        {/* Zero-rerender SVG Vector Aiming Overlay for Slingshot Mode */}
+        <svg
+          ref={aimSvgRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full opacity-0 transition-opacity duration-75"
+        >
+          <defs>
+            <filter id={glowFilterId} x="-40%" y="-40%" width="180%" height="180%">
+              <feGaussianBlur stdDeviation="2.5" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+
+          {/* Subtle bent trajectory preview */}
+          <path
+            ref={aimCurveRef}
+            fill="none"
+            stroke="rgba(250, 250, 250, 0.34)"
+            strokeWidth="1.5"
+            strokeDasharray="4 6"
+            strokeLinecap="round"
+          />
+
+          {/* Pull-back tension line */}
+          <line
+            ref={aimTensionRef}
+            stroke="rgba(228, 228, 231, 0.42)"
+            strokeWidth="1.5"
+            strokeDasharray="3 4"
+            strokeLinecap="round"
+          />
+
+          {/* Primary launch vector */}
+          <line
+            ref={aimVectorRef}
+            stroke="#FAFAFA"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            filter={`url(#${glowFilterId})`}
+          />
+
+          {/* Arrowhead */}
+          <polygon
+            ref={aimArrowRef}
+            fill="#FAFAFA"
+            filter={`url(#${glowFilterId})`}
+          />
+
+          {/* Anchor star reticle */}
+          <circle
+            ref={aimAnchorOuterRef}
+            r="11"
+            fill="rgba(250, 250, 250, 0.08)"
+            stroke="rgba(250, 250, 250, 0.55)"
+            strokeWidth="1.25"
+          />
+          <circle
+            ref={aimAnchorInnerRef}
+            r="3.2"
+            fill="#FAFAFA"
+            filter={`url(#${glowFilterId})`}
+          />
+
+          {/* Projected Relativistic Speed Badge */}
+          <g ref={aimBadgeGroupRef}>
+            <rect
+              x="-34"
+              y="-12"
+              width="68"
+              height="24"
+              rx="6"
+              fill="rgba(5, 5, 7, 0.9)"
+              stroke="rgba(255, 255, 255, 0.24)"
+              strokeWidth="1"
+            />
+            <text
+              ref={aimBadgeTextRef}
+              x="0"
+              y="4"
+              textAnchor="middle"
+              fill="#FAFAFA"
+              fontSize="11"
+              fontFamily="JetBrains Mono, ui-monospace, monospace"
+              fontWeight="600"
+            >
+              0.42 c
+            </text>
+          </g>
+        </svg>
+      </div>
     );
   }
 );
