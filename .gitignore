@@ -9,3 +9,7 @@ Thumbs.db
 !.env.example
 .aistudio/
 public/assets/aistudio/
+# Local documents & Office lock files — never publish
+*.doc
+*.docx
+~$*
