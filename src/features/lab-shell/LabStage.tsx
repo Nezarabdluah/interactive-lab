@@ -6,9 +6,13 @@ import {
   ChevronLeft,
   ChevronRight,
   Compass,
+  Crosshair,
   Eye,
+  Flame,
+  Gauge,
   Maximize2,
   Minimize2,
+  Orbit,
   Pause,
   Play,
   RotateCcw,
@@ -24,6 +28,7 @@ import { Button } from '../../design-system/Button';
 import {
   AspectFrame,
   BlackHoleCameraPreset,
+  BlackHoleInteractionMode,
   BlackHoleParams,
   BlackHoleTelemetry,
   Language,
@@ -41,7 +46,8 @@ import {
 } from '../../experiments/blackHole/tourScript';
 import { CreatorBar } from '../creator-studio/CreatorBar';
 import { copyTextToClipboard } from '../../utils/clipboard';
-import { ControlDrawer } from './ControlDrawer';
+import { AstrophysicsHud } from './AstrophysicsHud';
+import { ControlDrawer, PhysicsDemoId } from './ControlDrawer';
 
 interface Props {
   lang: Language;
@@ -101,6 +107,10 @@ export const LabStage: React.FC<Props> = ({
   const [aspectFrame, setAspectFrame] = useState<AspectFrame>('full');
   const [isPaused, setIsPaused] = useState(false);
   const [controlsOpen, setControlsOpen] = useState(false);
+  const [interactionMode, setInteractionMode] =
+    useState<BlackHoleInteractionMode>('orbit');
+  const [hudVisible, setHudVisible] = useState(true);
+  const [hudResetToken, setHudResetToken] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [audioEnabled, setAudioEnabled] = useState(false);
   const [hasInteracted, setHasInteracted] = useState(false);
@@ -123,8 +133,10 @@ export const LabStage: React.FC<Props> = ({
     fps: 60,
     activeParticles: 14,
     consumedCount: 0,
-    schwarzschildKm: 33.96,
-    peakVelocityC: 0.62,
+    schwarzschildKm: 34.85,
+    peakVelocityC: 0.65,
+    cameraDistance: 19.89,
+    timeDilationFactor: 1.19,
     resolvedQuality: 'desktop',
     pointerCoords: null,
   });
@@ -241,7 +253,9 @@ export const LabStage: React.FC<Props> = ({
     setTourActive(false);
     setTourElapsed(0);
     setIsPaused(false);
+    setInteractionMode('orbit');
     setParams(DEFAULT_BLACK_HOLE_PARAMS);
+    setHudResetToken((n) => n + 1);
     canvasHandleRef.current?.resetSimulation();
     try {
       const studioSuffix =
@@ -253,6 +267,82 @@ export const LabStage: React.FC<Props> = ({
       // Ignore history API restrictions
     }
   }, []);
+
+  const handleDropSupergiant = useCallback(() => {
+    handleManualTakeover();
+    setIsPaused(false);
+    canvasHandleRef.current?.dropSupergiant();
+  }, [handleManualTakeover]);
+
+  const handleRunPhysicsDemo = useCallback(
+    (demoId: PhysicsDemoId) => {
+      handleManualTakeover();
+      setIsPaused(false);
+
+      if (demoId === 'lensing') {
+        setParams({
+          gravity: 2.05,
+          spin: 1.05,
+          diskDensity: 1.25,
+          lensing: 2.15,
+          timeScale: 0.9,
+          zoom: 1.14,
+          showTrails: true,
+          showJets: false,
+          showGrid: false,
+        });
+        canvasHandleRef.current?.setCameraAngles(0.35, 0.08);
+      } else if (demoId === 'doppler') {
+        setParams({
+          gravity: 1.38,
+          spin: 1.72,
+          diskDensity: 1.44,
+          lensing: 1.45,
+          timeScale: 1.15,
+          zoom: 1.26,
+          showTrails: true,
+          showJets: false,
+          showGrid: false,
+        });
+        canvasHandleRef.current?.setCameraAngles(0.28, 0.06);
+      } else if (demoId === 'dilation') {
+        setHudVisible(true);
+        setHudResetToken((n) => n + 1);
+        setParams({
+          gravity: 2.35,
+          spin: 1.15,
+          diskDensity: 1.28,
+          lensing: 1.68,
+          timeScale: 1.0,
+          zoom: 2.06,
+          showTrails: true,
+          showJets: false,
+          showGrid: false,
+        });
+        canvasHandleRef.current?.setCameraAngles(0.4, 0.09);
+      } else if (demoId === 'tidal') {
+        setParams({
+          gravity: 1.78,
+          spin: 1.62,
+          diskDensity: 1.35,
+          lensing: 1.58,
+          timeScale: 1.1,
+          zoom: 0.92,
+          showTrails: true,
+          showJets: true,
+          showGrid: false,
+        });
+        canvasHandleRef.current?.setCameraAngles(0.52, 0.28);
+        canvasHandleRef.current?.dropSupergiant();
+        canvasHandleRef.current?.triggerJetPulse();
+      }
+
+      if (typeof window !== 'undefined' && window.innerWidth < 640) {
+        setControlsOpen(false);
+      }
+    },
+    [handleManualTakeover]
+  );
 
   const handleToggleAudio = useCallback(() => {
     const next = !audioEnabled;
@@ -291,6 +381,12 @@ export const LabStage: React.FC<Props> = ({
         handleManualTakeover();
         setIsPaused(false);
         canvasHandleRef.current?.launchBurst();
+      } else if (e.key === 'g' || e.key === 'G') {
+        handleDropSupergiant();
+      } else if (!e.shiftKey && (e.key === 's' || e.key === 'S')) {
+        setInteractionMode((m) => (m === 'orbit' ? 'slingshot' : 'orbit'));
+      } else if (e.key === 't' || e.key === 'T') {
+        if (!cinemaMode) setHudVisible((v) => !v);
       } else if (e.key === 'c' || e.key === 'C') {
         if (!cinemaMode) setControlsOpen((o) => !o);
       } else if (e.key === 'f' || e.key === 'F') {
@@ -310,6 +406,7 @@ export const LabStage: React.FC<Props> = ({
     controlsOpen,
     onToggleCinema,
     handleReset,
+    handleDropSupergiant,
     handleManualTakeover,
     handleToggleFullscreen,
     handleToggleAudio,
@@ -458,6 +555,7 @@ export const LabStage: React.FC<Props> = ({
             params={params}
             qualityMode={qualityMode}
             isPaused={isPaused}
+            interactionMode={interactionMode}
             onTelemetry={setTelemetry}
             onUserInteract={handleManualTakeover}
             onZoomChange={(nextZoom) => updateParam('zoom', nextZoom)}
@@ -491,15 +589,27 @@ export const LabStage: React.FC<Props> = ({
             </div>
           )}
 
+          {/* Live Astrophysics Telemetry & Relativistic Dual Clock HUD */}
+          {!cinemaMode && hudVisible && (
+            <AstrophysicsHud
+              lang={lang}
+              telemetry={telemetry}
+              isPaused={isPaused}
+              timeScale={params.timeScale}
+              resetToken={hudResetToken}
+              onClose={() => setHudVisible(false)}
+            />
+          )}
+
           {/* Subtle Top-End Corner Actions (always accessible above Controls drawer) */}
           {!cinemaMode && (
-            <div className="absolute top-4 end-4 sm:top-5 sm:end-5 z-20 flex items-center gap-2">
+            <div className="absolute top-4 end-4 sm:top-5 sm:end-5 z-20 flex items-center gap-1.5 sm:gap-2">
               {adjacent.next && (
                 <button
                   type="button"
                   onClick={() => onSelectExperiment(adjacent.next!.id)}
                   title={isAr ? adjacent.next.titleAr : adjacent.next.titleEn}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#0B0B0F]/92 border border-white/[0.11] text-xs font-medium text-zinc-300 hover:text-white hover:border-white/[0.22] transition-colors whitespace-nowrap cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#0B0B0F]/92 border border-white/[0.11] text-xs font-medium text-zinc-300 hover:text-white hover:border-white/[0.22] transition-colors whitespace-nowrap cursor-pointer"
                 >
                   <span>{isAr ? 'التجربة التالية' : 'Next Lab'}</span>
                   {isAr ? (
@@ -511,9 +621,39 @@ export const LabStage: React.FC<Props> = ({
               )}
               <button
                 type="button"
+                onClick={() => setHudVisible((v) => !v)}
+                aria-pressed={hudVisible}
+                aria-label={isAr ? 'تبديل مؤشر القياس الفيزيائي' : 'Toggle Telemetry HUD'}
+                title={isAr ? 'مؤشر القياس وتمدد الزمن (T)' : 'Telemetry & Time Dilation HUD (T)'}
+                className={`inline-flex items-center justify-center p-1.5 rounded-lg border transition-colors cursor-pointer ${
+                  hudVisible
+                    ? 'bg-white/[0.14] border-white/[0.3] text-white'
+                    : 'bg-[#0B0B0F]/92 border-white/[0.11] text-zinc-300 hover:text-white hover:border-white/[0.22]'
+                }`}
+              >
+                <Gauge className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
                 onClick={handleToggleFullscreen}
-                aria-label={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
-                title={isFullscreen ? 'Exit Fullscreen (F)' : 'Fullscreen (F)'}
+                aria-label={
+                  isFullscreen
+                    ? isAr
+                      ? 'إنهاء ملء الشاشة'
+                      : 'Exit Fullscreen'
+                    : isAr
+                      ? 'ملء الشاشة'
+                      : 'Enter Fullscreen'
+                }
+                title={
+                  isFullscreen
+                    ? isAr
+                      ? 'إنهاء ملء الشاشة (F)'
+                      : 'Exit Fullscreen (F)'
+                    : isAr
+                      ? 'ملء الشاشة (F)'
+                      : 'Fullscreen (F)'
+                }
                 className="inline-flex items-center justify-center p-1.5 rounded-lg bg-[#0B0B0F]/92 border border-white/[0.11] text-zinc-300 hover:text-white hover:border-white/[0.22] transition-colors cursor-pointer"
               >
                 {isFullscreen ? (
@@ -526,9 +666,11 @@ export const LabStage: React.FC<Props> = ({
                 href={getExperimentSourceUrl('001-black-hole')}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#0B0B0F]/92 border border-white/[0.11] text-xs font-medium text-zinc-300 hover:text-white hover:border-white/[0.22] transition-colors whitespace-nowrap"
+                aria-label={isAr ? 'الكود المفتوح' : 'Source Code'}
+                title={isAr ? 'الكود المفتوح' : 'Source Code'}
+                className="inline-flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-lg bg-[#0B0B0F]/92 border border-white/[0.11] text-xs font-medium text-zinc-300 hover:text-white hover:border-white/[0.22] transition-colors whitespace-nowrap"
               >
-                <span>{isAr ? 'الكود المفتوح' : 'Source'}</span>
+                <span className="hidden sm:inline">{isAr ? 'الكود المفتوح' : 'Source'}</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </a>
             </div>
@@ -583,7 +725,17 @@ export const LabStage: React.FC<Props> = ({
             </div>
           )}
 
-          {!cinemaMode && !tourActive && !hasInteracted && (
+          {!cinemaMode && !tourActive && interactionMode === 'slingshot' && (
+            <div className="pointer-events-none absolute bottom-24 inset-x-4 flex justify-center">
+              <p className="text-xs text-zinc-100 bg-[#0B0B0F]/94 px-3.5 py-1.5 rounded-lg border border-white/[0.2] shadow-[0_6px_20px_rgba(0,0,0,0.5)]">
+                {isAr
+                  ? 'وضع المقلاع — اسحب للخلف للتصويب وأفلت لإطلاق نجم بمسار نسبي'
+                  : 'Slingshot Aim — drag back to aim and release to launch a relativistic star'}
+              </p>
+            </div>
+          )}
+
+          {!cinemaMode && !tourActive && interactionMode === 'orbit' && !hasInteracted && (
             <div className="pointer-events-none absolute bottom-24 inset-x-4 flex justify-center">
               <p className="text-xs text-zinc-300/90 bg-[#0B0B0F]/92 px-3.5 py-1.5 rounded-lg border border-white/[0.1]">
                 {isAr
@@ -595,94 +747,187 @@ export const LabStage: React.FC<Props> = ({
 
           {/* Clean Public Floating Control Dock */}
           {!cinemaMode && (
-            <div className="absolute bottom-4 sm:bottom-5 inset-x-3 sm:inset-x-4 flex justify-center z-10 pointer-events-none pb-[env(safe-area-inset-bottom)]">
-              <div className="surface-elevated pointer-events-auto inline-flex items-center gap-1 sm:gap-1.5 p-1.5 rounded-2xl max-w-full overflow-x-auto">
-                <Button variant="accent" size="md" onClick={startOrToggleTour}>
-                  <Compass className="w-4 h-4" />
+            <div className="absolute bottom-4 sm:bottom-5 inset-x-2 sm:inset-x-4 flex justify-center z-10 pointer-events-none pb-[env(safe-area-inset-bottom)]">
+              <div className="surface-elevated pointer-events-auto inline-flex items-center gap-0.5 sm:gap-1.5 p-1 sm:p-1.5 rounded-2xl max-w-full">
+                <Button
+                  variant="accent"
+                  size="sm"
+                  onClick={startOrToggleTour}
+                >
+                  <Compass className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                   <span>
                     {tourActive
                       ? isAr
-                        ? 'إيقاف الجولة'
-                        : 'Stop Tour'
+                        ? 'إيقاف'
+                        : 'Stop'
                       : isAr
-                        ? 'جولة 3D'
-                        : '3D Tour'}
+                        ? 'جولة'
+                        : 'Tour'}
                   </span>
                 </Button>
 
-                <div className="w-px h-6 bg-white/[0.1] mx-0.5" aria-hidden="true" />
-
-                <Button
-                  variant="ghost"
-                  size="md"
-                  onClick={() => {
-                    handleManualTakeover();
-                    setIsPaused(false);
-                    canvasHandleRef.current?.launchBurst();
-                  }}
+                {/* Compact Mode Pill: 360° Orbit / Slingshot */}
+                <div
+                  role="group"
+                  aria-label={isAr ? 'وضع التفاعل' : 'Interaction Mode'}
+                  className="inline-flex items-center p-0.5 rounded-xl bg-[#050507]/90 border border-white/[0.1] shrink-0"
                 >
-                  <Sparkles className="w-4 h-4" />
-                  <span className="hidden sm:inline">
-                    {isAr ? 'إطلاق نجوم' : 'Launch Stars'}
-                  </span>
-                </Button>
+                  <button
+                    type="button"
+                    aria-pressed={interactionMode === 'orbit'}
+                    onClick={() => setInteractionMode('orbit')}
+                    title={isAr ? 'تدوير الكاميرا 360° (S)' : '360° Orbit Mode (S)'}
+                    aria-label={isAr ? 'تدوير الكاميرا 360°' : '360° Orbit'}
+                    className={`inline-flex items-center gap-2 px-1.5 sm:px-2 md:px-3 py-1.5 text-xs rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                      interactionMode === 'orbit'
+                        ? 'bg-white/[0.16] text-white font-semibold'
+                        : 'text-zinc-400 hover:text-zinc-100 font-medium'
+                    }`}
+                  >
+                    <Orbit className="w-3.5 h-3.5 shrink-0" />
+                    <span className="hidden md:inline">
+                      {isAr ? (
+                        <>
+                          <span>مدار </span>
+                          <bdi dir="ltr" className="[unicode-bidi:isolate]">360°</bdi>
+                        </>
+                      ) : (
+                        '360° Orbit'
+                      )}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={interactionMode === 'slingshot'}
+                    onClick={() => setInteractionMode('slingshot')}
+                    title={isAr ? 'وضع المقلاع التصويبي (S)' : 'Slingshot Aim Mode (S)'}
+                    aria-label={isAr ? 'مقلاع' : 'Slingshot'}
+                    className={`inline-flex items-center gap-2 px-1.5 sm:px-2 md:px-3 py-1.5 text-xs rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                      interactionMode === 'slingshot'
+                        ? 'bg-white/[0.16] text-white font-semibold'
+                        : 'text-zinc-400 hover:text-zinc-100 font-medium'
+                    }`}
+                  >
+                    <Crosshair className="w-3.5 h-3.5 shrink-0" />
+                    <span className="hidden md:inline">
+                      {isAr ? 'مقلاع' : 'Slingshot'}
+                    </span>
+                  </button>
+                </div>
 
-                <Button
-                  variant="ghost"
-                  size="icon"
+                <div className="hidden sm:block w-px h-6 bg-white/[0.1] mx-0.5 shrink-0" aria-hidden="true" />
+
+                {/* One-Tap Blue Supergiant Tidal Disruption Drop */}
+                <button
+                  type="button"
+                  onClick={handleDropSupergiant}
+                  title={isAr ? 'إسقاط عملاق أزرق للتمزق المدّي (G)' : 'Drop Blue Supergiant into Roche Limit (G)'}
+                  aria-label={isAr ? 'عملاق أزرق' : 'Supergiant Drop'}
+                  className="inline-flex items-center justify-center gap-1.5 p-1.5 sm:px-3 sm:py-1.5 text-xs font-medium rounded-lg bg-[#121218] text-zinc-100 hover:bg-[#191922] border border-sky-300/25 hover:border-sky-200/45 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                >
+                  <Flame className="w-4 h-4 text-sky-300 shrink-0" />
+                  <span className="hidden sm:inline">
+                    {isAr ? 'عملاق أزرق' : 'Supergiant'}
+                  </span>
+                </button>
+
+                <span className="hidden sm:inline-flex shrink-0">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      handleManualTakeover();
+                      setIsPaused(false);
+                      canvasHandleRef.current?.launchBurst();
+                    }}
+                    title={isAr ? 'إطلاق دفعة نجوم (B)' : 'Launch Star Burst (B)'}
+                    aria-label={isAr ? 'إطلاق نجوم' : 'Launch Stars'}
+                  >
+                    <Sparkles className="w-4 h-4 shrink-0" />
+                    <span className="hidden xl:inline">
+                      {isAr ? 'إطلاق نجوم' : 'Launch Stars'}
+                    </span>
+                  </Button>
+                </span>
+
+                <button
+                  type="button"
                   onClick={() => setIsPaused((p) => !p)}
-                  aria-label={isPaused ? 'Resume' : 'Pause'}
+                  aria-label={
+                    isPaused
+                      ? isAr
+                        ? 'استئناف المحاكاة'
+                        : 'Resume'
+                      : isAr
+                        ? 'إيقاف مؤقت'
+                        : 'Pause'
+                  }
+                  title={
+                    isPaused
+                      ? isAr
+                        ? 'استئناف (Space)'
+                        : 'Resume (Space)'
+                      : isAr
+                        ? 'إيقاف مؤقت (Space)'
+                        : 'Pause (Space)'
+                  }
+                  className="inline-flex items-center justify-center p-1.5 sm:p-2 rounded-lg text-zinc-300 hover:text-white hover:bg-white/[0.06] transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                 >
                   {isPaused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
-                </Button>
+                </button>
 
-                <Button
-                  variant={audioEnabled ? 'secondary' : 'ghost'}
-                  size="icon"
+                <button
+                  type="button"
                   onClick={handleToggleAudio}
                   aria-pressed={audioEnabled}
                   aria-label={
                     audioEnabled
-                      ? lang === 'ar'
+                      ? isAr
                         ? 'كتم المؤثرات التفاعلية'
                         : 'Mute Physics SFX'
-                      : lang === 'ar'
+                      : isAr
                         ? 'تفعيل المؤثرات التفاعلية'
                         : 'Enable Physics SFX'
                   }
                   title={
                     audioEnabled
-                      ? lang === 'ar'
+                      ? isAr
                         ? 'كتم المؤثرات (M)'
                         : 'Mute SFX (M)'
-                      : lang === 'ar'
+                      : isAr
                         ? 'مؤثرات تفاعلية (M)'
                         : 'Interactive Physics SFX (M)'
                   }
+                  className={`inline-flex items-center justify-center p-1.5 sm:p-2 rounded-lg transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
+                    audioEnabled
+                      ? 'bg-[#121218] text-white border border-white/[0.15]'
+                      : 'text-zinc-300 hover:text-white hover:bg-white/[0.06] border border-transparent'
+                  }`}
                 >
                   {audioEnabled ? (
                     <Volume2 className="w-4 h-4 text-white" />
                   ) : (
                     <VolumeX className="w-4 h-4" />
                   )}
-                </Button>
+                </button>
 
-                <Button
-                  variant="ghost"
-                  size="icon"
+                <button
+                  type="button"
                   onClick={handleReset}
-                  aria-label="Reset simulation"
+                  aria-label={isAr ? 'إعادة ضبط المحاكاة' : 'Reset simulation'}
+                  title={isAr ? 'إعادة ضبط (R)' : 'Reset (R)'}
+                  className="inline-flex items-center justify-center p-1.5 sm:p-2 rounded-lg text-zinc-300 hover:text-white hover:bg-white/[0.06] transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                 >
                   <RotateCcw className="w-4 h-4" />
-                </Button>
+                </button>
 
                 <Button
                   variant={controlsOpen ? 'secondary' : 'ghost'}
-                  size="md"
+                  size="sm"
                   aria-expanded={controlsOpen}
                   onClick={() => setControlsOpen((o) => !o)}
                 >
-                  <SlidersHorizontal className="w-4 h-4" />
+                  <SlidersHorizontal className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                   <span>{isAr ? 'التحكم' : 'Controls'}</span>
                 </Button>
               </div>
@@ -716,6 +961,7 @@ export const LabStage: React.FC<Props> = ({
                   setIsPaused(false);
                   canvasHandleRef.current?.spawnBinary();
                 }}
+                onRunPhysicsDemo={handleRunPhysicsDemo}
                 onSharePreset={handleSharePreset}
                 onClose={() => setControlsOpen(false)}
               />

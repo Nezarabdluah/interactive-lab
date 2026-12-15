@@ -40,6 +40,8 @@ export interface ExperimentRecord {
 
 export type BlackHoleCameraPreset = 'equatorial' | 'polar' | 'horizon';
 
+export type BlackHoleInteractionMode = 'orbit' | 'slingshot';
+
 export interface BlackHoleParams {
   gravity: number;
   spin: number;
@@ -58,6 +60,8 @@ export interface BlackHoleTelemetry {
   consumedCount: number;
   schwarzschildKm: number;
   peakVelocityC: number;
+  cameraDistance: number;
+  timeDilationFactor: number;
   resolvedQuality: 'mobile' | 'desktop';
   pointerCoords: { x: number; y: number } | null;
 }
