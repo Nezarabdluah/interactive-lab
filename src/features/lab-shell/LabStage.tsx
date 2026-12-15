@@ -529,7 +529,9 @@ export const LabStage: React.FC<Props> = ({
       id="main-content"
       ref={stageRef}
       className={`relative flex flex-col bg-[#030407] overflow-hidden ${
-        cinemaMode || isFullscreen ? 'h-[100dvh]' : 'h-[calc(100dvh-56px)]'
+        cinemaMode || isFullscreen
+          ? 'h-[100dvh]'
+          : 'h-[calc(100dvh-57px)] sm:h-[calc(100dvh-61px)]'
       }`}
     >
       {creatorMode && !cinemaMode && (
