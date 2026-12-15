@@ -82,10 +82,17 @@ export const TRACK_OPTIONS: Array<{
   { value: 'all', labelEn: 'All', labelAr: 'الكل' },
   { value: 'space', labelEn: 'Space & Earth', labelAr: 'الفضاء والأرض' },
   { value: 'physics', labelEn: 'Physics & Optics', labelAr: 'الفيزياء والبصريات' },
-  { value: 'engineering', labelEn: 'Engineering & 3D', labelAr: 'الهندسة و3D' },
-  { value: 'art-math', labelEn: 'Art & Geometry', labelAr: 'الفن والهندسة البصرية' },
-  { value: 'games', labelEn: 'Interactive Games', labelAr: 'ألعاب وتحديات' },
+  { value: 'engineering', labelEn: 'Engineering & 3D', labelAr: 'الهندسة و 3D' },
+  { value: 'art-math', labelEn: 'Art & Geometry', labelAr: 'الفن والهندسة' },
+  { value: 'games', labelEn: 'Games', labelAr: 'الألعاب' },
 ];
+
+export function formatPlatformLabel(platform: PlatformTier, lang: Language): string {
+  if (lang !== 'ar') return platform;
+  if (platform === 'Mobile First') return 'مناسب للجوال';
+  if (platform === 'Desktop 3D') return 'كمبيوتر 3D';
+  return 'كل الأجهزة';
+}
 
 /**
  * Season 01 — Complete 30-Day Open-Source Lineup.

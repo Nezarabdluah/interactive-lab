@@ -27,7 +27,7 @@ export const SITE_CONFIG = {
   },
   logo: '/brand/qor-mark.png',
   assets: {
-    blackHoleCover: '/og-cover.jpg',
+    blackHoleCover: '/covers/001-black-hole.jpg',
     brandBanner: '/brand/qor-banner.jpg',
     brandCard: '/brand/qor-card.jpg',
     observatoryBanner: '/brand/qor-banner.jpg',

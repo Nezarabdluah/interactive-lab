@@ -467,31 +467,33 @@ export const LabStage: React.FC<Props> = ({
             <div className="pointer-events-none absolute inset-0 bg-white/25 transition-opacity duration-200" />
           )}
 
-          {/* Minimal Top-Start Back + Title */}
+          {/* Minimal Top-Start Back + Title with Scrim for Constant Readability */}
           {!cinemaMode && (
-            <div className="absolute top-5 start-5 sm:top-6 sm:start-6 z-10 flex items-center gap-3">
+            <div className="absolute top-4 start-4 sm:top-5 sm:start-5 z-10 flex items-center gap-2.5 bg-[#050507]/75 backdrop-blur-md border border-white/[0.1] rounded-xl px-2.5 py-2 shadow-[0_8px_28px_rgba(0,0,0,0.55)]">
               <button
                 type="button"
                 onClick={onBackToGallery}
-                className="p-2 rounded-lg bg-[#0B0B0F]/92 border border-white/[0.11] text-zinc-300 hover:text-white hover:border-white/[0.22] transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg bg-[#0B0B0F] border border-white/[0.12] text-zinc-200 hover:text-white hover:border-white/[0.25] transition-colors cursor-pointer"
                 aria-label={isAr ? 'العودة للمعرض' : 'Back to Exhibition'}
               >
                 {isAr ? <ArrowRight className="w-4 h-4" /> : <ArrowLeft className="w-4 h-4" />}
               </button>
-              <div className="pointer-events-none">
-                <div className="text-[11px] font-mono-tabular text-zinc-400">
-                  01 · {isAr ? 'الفضاء · WebGL 3D' : 'Astrophysics · WebGL 3D'}
+              <div className="pointer-events-none pe-1">
+                <div className="text-[11px] text-zinc-400">
+                  <span className="font-mono-tabular">01</span> ·{' '}
+                  {isAr ? 'الفضاء · ' : 'Astrophysics · '}
+                  <span dir="ltr">WebGL 3D</span>
                 </div>
-                <h1 className="font-display text-base sm:text-lg font-semibold text-white">
+                <h1 className="font-display text-sm sm:text-base font-semibold text-white leading-tight">
                   {isAr ? 'الثقب الأسود النسبي 3D' : 'Gargantua 3D · Black Hole'}
                 </h1>
               </div>
             </div>
           )}
 
-          {/* Subtle Top-End Corner Actions (hidden when Controls drawer open or Cinema Mode) */}
-          {!cinemaMode && !controlsOpen && (
-            <div className="absolute top-5 end-5 sm:top-6 sm:end-6 z-10 flex items-center gap-2">
+          {/* Subtle Top-End Corner Actions (always accessible above Controls drawer) */}
+          {!cinemaMode && (
+            <div className="absolute top-4 end-4 sm:top-5 sm:end-5 z-20 flex items-center gap-2">
               {adjacent.next && (
                 <button
                   type="button"

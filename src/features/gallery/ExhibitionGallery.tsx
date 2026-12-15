@@ -3,8 +3,14 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpRight,
+  Atom,
   ChevronDown,
+  Clock,
+  Compass,
+  Cpu,
+  Gamepad2,
   Maximize2,
+  Orbit,
   Play,
   Search,
   Sparkles,
@@ -17,6 +23,7 @@ import {
   ExperimentTrack,
   Language,
   TRACK_OPTIONS,
+  formatPlatformLabel,
 } from '../../domain/experiments';
 import {
   BlackHoleCanvas,
@@ -32,6 +39,28 @@ interface Props {
 }
 
 const NOOP = () => {};
+const INITIAL_VISIBLE_COUNT = 12;
+
+function TrackIcon({
+  track,
+  className = 'w-3.5 h-3.5',
+}: {
+  track: Exclude<ExperimentTrack, 'all'>;
+  className?: string;
+}) {
+  switch (track) {
+    case 'space':
+      return <Orbit className={className} />;
+    case 'physics':
+      return <Atom className={className} />;
+    case 'engineering':
+      return <Cpu className={className} />;
+    case 'art-math':
+      return <Compass className={className} />;
+    case 'games':
+      return <Gamepad2 className={className} />;
+  }
+}
 
 export const ExhibitionGallery: React.FC<Props> = ({
   lang,
@@ -44,6 +73,7 @@ export const ExhibitionGallery: React.FC<Props> = ({
   const [liveOnly, setLiveOnly] = useState(false);
   const [query, setQuery] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [showAllUpcoming, setShowAllUpcoming] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const heroCanvasRef = useRef<BlackHoleCanvasHandle | null>(null);
@@ -83,18 +113,16 @@ export const ExhibitionGallery: React.FC<Props> = ({
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const liveCount = useMemo(
-    () => ALL_EXPERIMENTS.filter((e) => e.status === 'live').length,
+  const liveExperiments = useMemo(
+    () =>
+      ALL_EXPERIMENTS.filter((e) => e.status === 'live').sort(
+        (a, b) => b.day - a.day
+      ),
     []
   );
 
-  const latestLive = useMemo(
-    () =>
-      [...ALL_EXPERIMENTS]
-        .filter((e) => e.status === 'live')
-        .sort((a, b) => b.day - a.day)[0] ?? ALL_EXPERIMENTS[0],
-    []
-  );
+  const liveCount = liveExperiments.length;
+  const latestLive = liveExperiments[0] ?? ALL_EXPERIMENTS[0];
 
   const trackCounts = useMemo(() => {
     const counts: Record<ExperimentTrack, number> = {
@@ -112,6 +140,7 @@ export const ExhibitionGallery: React.FC<Props> = ({
   }, []);
 
   const totalCount = ALL_EXPERIMENTS.length;
+  const isFiltering = liveOnly || track !== 'all' || query.trim().length > 0;
 
   const filtered = useMemo(() => {
     return ALL_EXPERIMENTS.filter((item) => {
@@ -130,11 +159,17 @@ export const ExhibitionGallery: React.FC<Props> = ({
     });
   }, [track, liveOnly, query]);
 
+  const visibleItems = useMemo(() => {
+    if (isFiltering || showAllUpcoming) return filtered;
+    return filtered.slice(0, INITIAL_VISIBLE_COUNT);
+  }, [filtered, isFiltering, showAllUpcoming]);
+
+  const remainingCount = filtered.length - visibleItems.length;
+
   const trackLabel = (t: ExperimentTrack) => {
     const opt = TRACK_OPTIONS.find((o) => o.value === t);
     if (!opt) return t;
-    const raw = isAr ? opt.labelAr : opt.labelEn;
-    return raw.replace(/\s*\(\d+\)$/, '');
+    return isAr ? opt.labelAr : opt.labelEn;
   };
 
   const progressPct = Math.round((liveCount / ALL_EXPERIMENTS.length) * 100);
@@ -142,12 +177,12 @@ export const ExhibitionGallery: React.FC<Props> = ({
   return (
     <main
       id="main-content"
-      className="max-w-[1440px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-24"
+      className="max-w-[1440px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-12 lg:py-16 space-y-16 sm:space-y-24"
     >
       {routeNotice && (
         <div
           role="status"
-          className="surface-card border-white/[0.18] rounded-xl px-4 py-3 flex items-center justify-between gap-4 text-xs sm:text-sm text-zinc-200 -mb-16"
+          className="surface-card border-white/[0.18] rounded-xl px-4 py-3 flex items-center justify-between gap-4 text-xs sm:text-sm text-zinc-200 -mb-8 sm:-mb-16"
         >
           <span>{isAr ? routeNotice.ar : routeNotice.en}</span>
           {onDismissNotice && (
@@ -164,28 +199,33 @@ export const ExhibitionGallery: React.FC<Props> = ({
       )}
 
       {/* =====================================================================
-          HERO EXHIBITION — Asymmetric Split + Live Interactive Black Hole
+          HERO EXHIBITION — Mobile-First Interactive Stage + Asymmetric Desktop
          ===================================================================== */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
-        <div className="lg:col-span-5 flex flex-col justify-between gap-10 py-2">
-          <div className="space-y-6">
-            <p className="inline-flex items-center gap-2 text-xs font-mono-tabular text-zinc-300 tracking-wide">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" aria-hidden="true" />
-              {isAr
-                ? `الموسم 01 · ${totalCount} تجربة مفتوحة المصدر`
-                : `Season 01 · ${totalCount} Open-Source Web Experiments`}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-stretch">
+        <div className="lg:col-span-5 flex flex-col justify-between gap-6 lg:gap-10 py-1 lg:py-2">
+          <div className="space-y-4 sm:space-y-5">
+            <p className="inline-flex items-center gap-2 text-xs text-zinc-300 font-medium">
+              <span
+                className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.85)]"
+                aria-hidden="true"
+              />
+              <span>
+                {isAr
+                  ? `الموسم 01 · ${totalCount} تجربة مفتوحة المصدر`
+                  : `Season 01 · ${totalCount} Open-Source Web Experiments`}
+              </span>
             </p>
 
-            <h1 className="font-display text-4xl sm:text-5xl xl:text-[54px] font-bold text-white leading-[1.07] text-balance">
+            <h1 className="font-display text-3xl sm:text-5xl xl:text-[54px] font-bold text-white leading-[1.12] sm:leading-[1.07] text-balance">
               {isAr
-                ? 'عوالم تفاعلية مبنية بالكود — جربها مباشرة.'
+                ? 'عوالم تفاعلية مبنية بالكود — جرّبها مباشرة.'
                 : 'Interactive worlds built in code.'}
             </h1>
 
-            <p className="text-sm sm:text-base text-zinc-400 leading-relaxed max-w-md">
+            <p className="text-sm sm:text-base text-zinc-300/90 leading-relaxed max-w-md">
               {isAr
-                ? `مختبر مفتوح المصدر يضم ${totalCount} محاكاة في الفضاء والفيزياء والهندسة والفن البصري — تُطلق تدريجيًا لتجربها وتتعلم من كودها.`
-                : `A curated laboratory of ${totalCount} real-time simulations spanning astrophysics, optics, engineering, and generative geometry — released daily with clean open-source code.`}
+                ? `مختبر مفتوح المصدر يضم ${totalCount} محاكاة في الفضاء والفيزياء والهندسة والفن — تُطلق يومياً لتجربها في متصفحك.`
+                : `A curated laboratory of ${totalCount} real-time simulations spanning astrophysics, optics, engineering, and generative geometry — released daily with open-source code.`}
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -208,7 +248,7 @@ export const ExhibitionGallery: React.FC<Props> = ({
 
               <a
                 href="#season-index"
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium text-zinc-300 hover:text-white transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-medium text-zinc-300 hover:text-white transition-colors whitespace-nowrap rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
               >
                 <span>
                   {isAr ? `استعرض الـ ${totalCount} تجربة` : 'Browse All Labs'}
@@ -218,14 +258,14 @@ export const ExhibitionGallery: React.FC<Props> = ({
             </div>
           </div>
 
-          {/* Crisp Quantitative Strip + Live Season Hairline Progress */}
-          <div className="space-y-5 pt-8 border-t border-white/[0.08]">
+          {/* Quantitative Strip — Desktop Bottom of Left Column */}
+          <div className="hidden lg:block space-y-5 pt-8 border-t border-white/[0.08]">
             <div className="grid grid-cols-3 gap-4">
               <div>
                 <div className="font-mono-tabular text-2xl font-semibold text-white">
                   {totalCount}
                 </div>
-                <div className="text-xs text-zinc-500 mt-1">
+                <div className="text-xs text-zinc-400 mt-1">
                   {isAr ? 'تجربة مصممة' : 'Catalog Labs'}
                 </div>
               </div>
@@ -233,7 +273,7 @@ export const ExhibitionGallery: React.FC<Props> = ({
                 <div className="font-mono-tabular text-2xl font-semibold text-white">
                   {String(liveCount).padStart(2, '0')}
                 </div>
-                <div className="text-xs text-zinc-500 mt-1">
+                <div className="text-xs text-zinc-400 mt-1">
                   {isAr ? 'متاحة اليوم' : 'Live Today'}
                 </div>
               </div>
@@ -241,22 +281,22 @@ export const ExhibitionGallery: React.FC<Props> = ({
                 <div className="font-mono-tabular text-2xl font-semibold text-white">
                   {SITE_CONFIG.license}
                 </div>
-                <div className="text-xs text-zinc-500 mt-1">
+                <div className="text-xs text-zinc-400 mt-1">
                   {isAr ? 'مفتوحة المصدر' : 'Open Source'}
                 </div>
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] font-mono-tabular text-zinc-500">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-xs text-zinc-400">
                 <span>
                   {isAr
-                    ? `تقدّم الإطلاق اليومي · ${liveCount} من ${ALL_EXPERIMENTS.length}`
-                    : `Daily Release Progress · ${liveCount} of ${ALL_EXPERIMENTS.length}`}
+                    ? `تقدّم الإطلاق اليومي · ${liveCount} من ${totalCount}`
+                    : `Daily Release Progress · ${liveCount} of ${totalCount}`}
                 </span>
-                <span className="text-zinc-400">{progressPct}%</span>
+                <span className="font-mono-tabular text-zinc-200">{progressPct}%</span>
               </div>
-              <div className="h-[2px] w-full bg-white/[0.08] overflow-hidden">
+              <div className="h-[2px] w-full bg-white/[0.08] overflow-hidden rounded-full">
                 <div
                   className="h-full bg-gradient-to-r from-zinc-400 to-white"
                   style={{ width: `${Math.max(4, progressPct)}%` }}
@@ -266,8 +306,8 @@ export const ExhibitionGallery: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* Live Interactive Black Hole Stage */}
-        <div className="lg:col-span-7 relative min-h-[380px] sm:min-h-[500px] rounded-2xl overflow-hidden border border-white/[0.11] bg-[#030407] shadow-[0_28px_90px_rgba(0,0,0,0.75)]">
+        {/* Live Interactive Black Hole Stage — Visible Above the Fold on iPhone */}
+        <div className="lg:col-span-7 relative h-[350px] sm:h-[470px] lg:h-auto lg:min-h-[510px] rounded-2xl overflow-hidden border border-white/[0.13] bg-[#030407] shadow-[0_28px_90px_rgba(0,0,0,0.8)]">
           <BlackHoleCanvas
             ref={heroCanvasRef}
             params={heroParams}
@@ -278,17 +318,22 @@ export const ExhibitionGallery: React.FC<Props> = ({
             onUserInteract={NOOP}
           />
 
-          <div className="pointer-events-none absolute top-4 inset-x-5 flex items-center justify-between text-xs">
-            <span className="font-mono-tabular text-zinc-200/95 bg-[#050507]/90 px-3 py-1 rounded-md border border-white/[0.1]">
-              01 · {isAr ? 'غارغانتوا 3D — WebGL' : 'Gargantua 3D · WebGL'}
+          <div className="pointer-events-none absolute top-3.5 sm:top-4 inset-x-3.5 sm:inset-x-5 flex items-center justify-between text-xs">
+            <span className="inline-flex items-center gap-1.5 text-zinc-100 bg-[#050507]/85 backdrop-blur-md px-3 py-1 rounded-md border border-white/[0.12]">
+              <span className="font-mono-tabular text-zinc-400">01</span>
+              <span aria-hidden="true" className="text-zinc-600">·</span>
+              <span>{isAr ? 'غارغانتوا' : 'Gargantua'}</span>
+              <span dir="ltr" className="text-zinc-400 text-[11px]">
+                3D · WebGL
+              </span>
             </span>
           </div>
 
-          <div className="absolute bottom-4 inset-x-4 sm:inset-x-5 flex items-center justify-between gap-2">
-            <span className="pointer-events-none text-xs text-zinc-300/95 bg-[#050507]/90 px-3 py-1.5 rounded-lg border border-white/[0.1] truncate">
+          <div className="absolute bottom-3.5 sm:bottom-4 inset-x-3.5 sm:inset-x-5 flex items-center justify-between gap-2">
+            <span className="pointer-events-none text-[11px] sm:text-xs text-zinc-200 bg-[#050507]/85 backdrop-blur-md px-2.5 sm:px-3 py-1.5 rounded-lg border border-white/[0.12] truncate">
               {isAr
-                ? 'اسحب لتدوير 360° · انقر لإطلاق نجوم'
-                : 'Drag to orbit 360° · Tap to launch stars'}
+                ? 'اسحب للتدوير · انقر للنجوم'
+                : 'Drag to orbit · Tap for stars'}
             </span>
 
             <div className="flex items-center gap-2 shrink-0">
@@ -299,81 +344,191 @@ export const ExhibitionGallery: React.FC<Props> = ({
                 aria-label={isAr ? 'إطلاق دفعة نجوم' : 'Launch star burst'}
                 title={isAr ? 'إطلاق دفعة نجوم' : 'Launch star burst'}
               >
-                <Sparkles className="w-3.5 h-3.5 text-zinc-200" />
+                <Sparkles className="w-3.5 h-3.5 text-zinc-100" />
                 <span className="hidden sm:inline">
                   {isAr ? 'إطلاق نجوم' : 'Burst'}
                 </span>
               </Button>
               <Button
-                variant="accent"
+                variant="primary"
                 size="sm"
                 onClick={() => onOpenLab('001-black-hole')}
               >
                 <Maximize2 className="w-3.5 h-3.5" />
-                <span>{isAr ? 'افتح المختبر الكامل' : 'Full Lab'}</span>
+                <span>{isAr ? 'افتح المختبر' : 'Full Lab'}</span>
               </Button>
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile Quantitative Strip (below interactive stage so Black Hole stays above the fold) */}
+        <div className="lg:hidden surface-card rounded-2xl p-4 space-y-4">
+          <div className="grid grid-cols-3 gap-3 text-center">
+            <div>
+              <div className="font-mono-tabular text-lg font-semibold text-white">
+                {totalCount}
+              </div>
+              <div className="text-[11px] text-zinc-400 mt-0.5">
+                {isAr ? 'تجربة مصممة' : 'Catalog Labs'}
+              </div>
+            </div>
+            <div className="border-x border-white/[0.08]">
+              <div className="font-mono-tabular text-lg font-semibold text-white">
+                {String(liveCount).padStart(2, '0')}
+              </div>
+              <div className="text-[11px] text-zinc-400 mt-0.5">
+                {isAr ? 'متاحة اليوم' : 'Live Today'}
+              </div>
+            </div>
+            <div>
+              <div className="font-mono-tabular text-lg font-semibold text-white">
+                {SITE_CONFIG.license}
+              </div>
+              <div className="text-[11px] text-zinc-400 mt-0.5">
+                {isAr ? 'مفتوحة المصدر' : 'Open Source'}
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-[11px] text-zinc-400">
+              <span>
+                {isAr
+                  ? `تقدّم الإطلاق اليومي · ${liveCount} من ${totalCount}`
+                  : `Daily Release Progress · ${liveCount} of ${totalCount}`}
+              </span>
+              <span className="font-mono-tabular text-zinc-200">{progressPct}%</span>
+            </div>
+            <div className="h-[2px] w-full bg-white/[0.08] overflow-hidden rounded-full">
+              <div
+                className="h-full bg-gradient-to-r from-zinc-400 to-white"
+                style={{ width: `${Math.max(4, progressPct)}%` }}
+              />
             </div>
           </div>
         </div>
       </section>
 
       {/* =====================================================================
-          SEASON 01 EXHIBITION INDEX — All 30 Real Experiments
+          LIVE SHOWCASE — Highlighted Playable Experiments
          ===================================================================== */}
-      <section id="season-index" className="space-y-8 scroll-mt-20">
-        <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-6 pb-6 border-b border-white/[0.08]">
-          <div className="space-y-2">
-            <p className="text-xs font-mono-tabular text-zinc-500">
-              {isAr ? 'فهرس المعرض' : 'Exhibition Index'}
-            </p>
-            <h2 className="font-display text-2xl sm:text-3xl font-semibold text-white">
+      <section className="space-y-5">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <span
+              className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.9)]"
+              aria-hidden="true"
+            />
+            <h2 className="font-display text-lg sm:text-xl font-semibold text-white">
               {isAr
-                ? `جدول الإطلاق اليومي (${totalCount} تجربة)`
-                : 'Daily Release Schedule'}
+                ? `التجارب المتاحة الآن (${liveCount})`
+                : `Live Now (${liveCount})`}
             </h2>
           </div>
+          <span className="text-xs text-zinc-400">
+            {isAr ? 'تعمل مباشرة في المتصفح' : 'Playable straight in your browser'}
+          </span>
+        </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            <button
-              type="button"
-              aria-pressed={liveOnly}
-              onClick={() => setLiveOnly((v) => !v)}
-              className={`px-3 py-2 text-xs rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                liveOnly
-                  ? 'bg-white/[0.12] border-white/[0.3] text-white font-medium'
-                  : 'bg-[#0B0B0F] border-white/[0.09] text-zinc-400 hover:text-zinc-100'
-              }`}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {liveExperiments.map((exp) => (
+            <article
+              key={exp.id}
+              onClick={() => onOpenLab(exp.id)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onOpenLab(exp.id);
+                }
+              }}
+              className="group surface-card rounded-2xl overflow-hidden border border-white/[0.11] hover:border-white/[0.26] transition-all duration-200 cursor-pointer flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
             >
-              {isAr ? `المتاحة الآن (${liveCount})` : `Live Only (${liveCount})`}
-            </button>
-
-            <div
-              role="group"
-              aria-label={isAr ? 'تصفية حسب المسار' : 'Filter by Track'}
-              className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-[#0B0B0F] border border-white/[0.08]"
-            >
-              {TRACK_OPTIONS.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  aria-pressed={track === opt.value}
-                  onClick={() => setTrack(opt.value)}
-                  className={`px-2.5 py-1.5 text-xs rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    track === opt.value
-                      ? 'bg-white/[0.12] text-white font-medium'
-                      : 'text-zinc-400 hover:text-zinc-100'
-                  }`}
-                >
-                  {trackLabel(opt.value)}{' '}
-                  <span className="font-mono-tabular text-[11px] opacity-65">
-                    {trackCounts[opt.value]}
+              <div className="relative aspect-[16/9] w-full bg-[#050507] overflow-hidden border-b border-white/[0.08]">
+                <img
+                  src={exp.cover || SITE_CONFIG.assets.blackHoleCover}
+                  alt={isAr ? exp.titleAr : exp.titleEn}
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0B0B0F]/80 via-transparent to-transparent" />
+                <div className="absolute top-3 start-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#050507]/85 backdrop-blur-md border border-white/[0.14] text-[11px] font-medium text-white">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                  <span>
+                    {isAr
+                      ? `اليوم ${String(exp.day).padStart(2, '0')} · متاح`
+                      : `Day ${String(exp.day).padStart(2, '0')} · Live`}
                   </span>
-                </button>
-              ))}
+                </div>
+              </div>
+
+              <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                <div className="space-y-1.5">
+                  <div className="inline-flex items-center gap-1.5 text-xs text-zinc-400">
+                    <TrackIcon track={exp.track} className="w-3.5 h-3.5 text-zinc-300" />
+                    <span>{trackLabel(exp.track)}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{formatPlatformLabel(exp.platform, lang)}</span>
+                  </div>
+                  <h3 className="font-display text-base sm:text-lg font-semibold text-white">
+                    {isAr ? exp.titleAr : exp.titleEn}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed line-clamp-2">
+                    {isAr ? exp.summaryAr : exp.summaryEn}
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between gap-3 pt-2 border-t border-white/[0.07]">
+                  <a
+                    href={getExperimentSourceUrl(exp.id)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    className="inline-flex items-center gap-1 text-xs text-zinc-400 hover:text-white transition-colors py-1 whitespace-nowrap"
+                  >
+                    <span>{isAr ? 'الكود المفتوح' : 'Source Code'}</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </a>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenLab(exp.id);
+                    }}
+                  >
+                    <Play className="w-3.5 h-3.5 fill-current" />
+                    <span>{isAr ? 'تشغيل الآن' : 'Launch'}</span>
+                  </Button>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* =====================================================================
+          SEASON 01 EXHIBITION INDEX — All 30 Real Experiments
+         ===================================================================== */}
+      <section id="season-index" className="space-y-6 scroll-mt-20">
+        {/* Clean Two-Row Header + Non-Wrapping Toolbar */}
+        <div className="space-y-5 pb-6 border-b border-white/[0.08]">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div className="space-y-1.5">
+              <p className="text-xs text-zinc-400 font-medium">
+                {isAr ? 'فهرس المعرض' : 'Exhibition Index'}
+              </p>
+              <h2 className="font-display text-2xl sm:text-3xl font-semibold text-white">
+                {isAr
+                  ? `جدول الإطلاق اليومي (${totalCount} تجربة)`
+                  : 'Daily Release Schedule'}
+              </h2>
             </div>
 
-            <div className="relative w-full sm:w-56">
-              <Search className="w-3.5 h-3.5 text-zinc-500 absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" />
+            <div className="relative w-full sm:w-64">
+              <Search className="w-4 h-4 text-zinc-400 absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" />
               <input
                 ref={searchInputRef}
                 type="text"
@@ -389,18 +544,69 @@ export const ExhibitionGallery: React.FC<Props> = ({
                 placeholder={
                   isAr ? `ابحث في الـ ${totalCount} تجربة...` : 'Search labs (press /)'
                 }
-                className="w-full ps-8 pe-8 py-2 text-xs bg-[#0B0B0F] border border-white/[0.09] rounded-lg text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-white/[0.24]"
+                className="w-full ps-9 pe-8 py-2.5 text-xs sm:text-sm bg-[#0B0B0F] border border-white/[0.11] rounded-xl text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-white/[0.32]"
               />
               {query && (
                 <button
                   type="button"
                   onClick={() => setQuery('')}
                   aria-label={isAr ? 'مسح البحث' : 'Clear search'}
-                  className="absolute top-1/2 -translate-y-1/2 end-2 p-1 text-zinc-500 hover:text-zinc-200 transition-colors cursor-pointer"
+                  className="absolute top-1/2 -translate-y-1/2 end-2.5 p-1 text-zinc-400 hover:text-white transition-colors cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              aria-pressed={liveOnly}
+              onClick={() => setLiveOnly((v) => !v)}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs rounded-xl border transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
+                liveOnly
+                  ? 'bg-white text-[#050507] border-transparent font-semibold'
+                  : 'bg-[#0B0B0F] border-white/[0.1] text-zinc-300 hover:text-white hover:border-white/[0.22]'
+              }`}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  liveOnly ? 'bg-emerald-600' : 'bg-emerald-400'
+                }`}
+                aria-hidden="true"
+              />
+              <span>
+                {isAr ? `المتاحة الآن (${liveCount})` : `Live Only (${liveCount})`}
+              </span>
+            </button>
+
+            <div
+              role="group"
+              aria-label={isAr ? 'تصفية حسب المسار' : 'Filter by Track'}
+              className="flex items-center gap-1 p-1 rounded-xl bg-[#0B0B0F] border border-white/[0.09] overflow-x-auto max-w-full"
+            >
+              {TRACK_OPTIONS.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  aria-pressed={track === opt.value}
+                  onClick={() => setTrack(opt.value)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
+                    track === opt.value
+                      ? 'bg-white/[0.14] text-white font-medium'
+                      : 'text-zinc-400 hover:text-zinc-100'
+                  }`}
+                >
+                  {opt.value !== 'all' && (
+                    <TrackIcon track={opt.value} className="w-3.5 h-3.5 opacity-80" />
+                  )}
+                  <span>{trackLabel(opt.value)}</span>
+                  <span className="font-mono-tabular text-[11px] opacity-65">
+                    {trackCounts[opt.value]}
+                  </span>
+                </button>
+              ))}
             </div>
           </div>
         </div>
@@ -425,97 +631,80 @@ export const ExhibitionGallery: React.FC<Props> = ({
             </Button>
           </div>
         ) : (
-          <div className="divide-y divide-white/[0.07] border-b border-white/[0.07]">
-            {filtered.map((exp) => {
-              const isLive = exp.status === 'live';
-              const isExpanded = !isLive && expandedId === exp.id;
-              return (
-                <article
-                  key={exp.id}
-                  role="button"
-                  tabIndex={0}
-                  aria-expanded={!isLive ? isExpanded : undefined}
-                  onClick={() =>
-                    isLive
-                      ? onOpenLab(exp.id)
-                      : setExpandedId((prev) => (prev === exp.id ? null : exp.id))
-                  }
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      if (isLive) onOpenLab(exp.id);
-                      else setExpandedId((prev) => (prev === exp.id ? null : exp.id));
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+              {visibleItems.map((exp) => {
+                const isLive = exp.status === 'live';
+                const isExpanded = !isLive && expandedId === exp.id;
+                const dayStr = String(exp.day).padStart(2, '0');
+
+                return (
+                  <article
+                    key={exp.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-expanded={!isLive ? isExpanded : undefined}
+                    onClick={() =>
+                      isLive
+                        ? onOpenLab(exp.id)
+                        : setExpandedId((prev) => (prev === exp.id ? null : exp.id))
                     }
-                  }}
-                  className={`group py-4 sm:py-5 px-3 -mx-3 rounded-xl transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
-                    isLive
-                      ? 'bg-white/[0.03] hover:bg-white/[0.05]'
-                      : isExpanded
-                        ? 'bg-white/[0.025]'
-                        : 'hover:bg-white/[0.015]'
-                  }`}
-                >
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div className="flex items-center gap-4 sm:gap-5 min-w-0 flex-1">
-                      <span
-                        className={`font-mono-tabular text-xs sm:text-sm shrink-0 w-7 ${
-                          isLive ? 'text-white font-semibold' : 'text-zinc-600'
-                        }`}
-                      >
-                        {String(exp.day).padStart(2, '0')}
-                      </span>
-
-                      {/* Cover Thumbnail when available (or QOR default for featured live lab) */}
-                      {(exp.cover || exp.id === '001-black-hole') && (
-                        <div className="hidden sm:block w-16 h-10 rounded-md overflow-hidden border border-white/[0.12] bg-[#050507] shrink-0">
-                          <img
-                            src={exp.cover || SITE_CONFIG.assets.blackHoleCover}
-                            alt={isAr ? exp.titleAr : exp.titleEn}
-                            decoding="async"
-                            referrerPolicy="no-referrer"
-                            className="w-full h-full object-cover"
-                          />
-                        </div>
-                      )}
-
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-                          <h3
-                            className={`text-sm sm:text-base font-semibold truncate ${
-                              isLive
-                                ? 'text-white group-hover:text-zinc-200 transition-colors'
-                                : 'text-zinc-200 group-hover:text-white transition-colors'
-                            }`}
-                          >
-                            {isAr ? exp.titleAr : exp.titleEn}
-                          </h3>
-                          <span className="text-xs text-zinc-500">
-                            {trackLabel(exp.track)} · {exp.platform}
-                          </span>
-                        </div>
-                        <p
-                          className={`text-xs sm:text-sm text-zinc-400 leading-relaxed ${
-                            isExpanded ? '' : 'line-clamp-1'
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        if (isLive) onOpenLab(exp.id);
+                        else
+                          setExpandedId((prev) =>
+                            prev === exp.id ? null : exp.id
+                          );
+                      }
+                    }}
+                    className={`group rounded-2xl p-4 sm:p-5 border transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
+                      isLive
+                        ? 'surface-card border-white/[0.16] hover:border-white/[0.3]'
+                        : isExpanded
+                          ? 'bg-[#0E0E14] border-white/[0.18]'
+                          : 'bg-[#09090D] border-white/[0.07] hover:border-white/[0.16] hover:bg-[#0C0C12]'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                        <div
+                          className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border font-mono-tabular text-xs font-semibold ${
+                            isLive
+                              ? 'bg-white text-[#050507] border-transparent'
+                              : 'bg-[#121218] text-zinc-300 border-white/[0.09]'
                           }`}
                         >
-                          {isAr ? exp.summaryAr : exp.summaryEn}
-                        </p>
-                      </div>
-                    </div>
+                          {dayStr}
+                        </div>
 
-                    <div className="flex items-center justify-between md:justify-end gap-3 shrink-0 ps-11 md:ps-0">
-                      {isLive ? (
-                        <>
-                          <a
-                            href={getExperimentSourceUrl(exp.id)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={(e) => e.stopPropagation()}
-                            className="inline-flex items-center gap-1 text-xs text-zinc-400 hover:text-white transition-colors px-2 py-1 whitespace-nowrap"
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <h3 className="text-sm sm:text-base font-semibold text-white truncate">
+                              {isAr ? exp.titleAr : exp.titleEn}
+                            </h3>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-zinc-400">
+                            <span className="inline-flex items-center gap-1">
+                              <TrackIcon track={exp.track} className="w-3 h-3" />
+                              {trackLabel(exp.track)}
+                            </span>
+                            <span aria-hidden="true" className="text-zinc-600">·</span>
+                            <span>{formatPlatformLabel(exp.platform, lang)}</span>
+                          </div>
+                          <p
+                            className={`text-xs sm:text-sm text-zinc-400 leading-relaxed pt-0.5 ${
+                              isExpanded ? '' : 'line-clamp-1'
+                            }`}
                           >
-                            <span>{isAr ? 'الكود' : 'Code'}</span>
-                            <ArrowUpRight className="w-3.5 h-3.5" />
-                          </a>
+                            {isAr ? exp.summaryAr : exp.summaryEn}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="shrink-0">
+                        {isLive ? (
                           <Button
                             variant="primary"
                             size="sm"
@@ -524,74 +713,95 @@ export const ExhibitionGallery: React.FC<Props> = ({
                               onOpenLab(exp.id);
                             }}
                           >
-                            <Play className="w-3.5 h-3.5 fill-current" />
+                            <Play className="w-3 h-3 fill-current" />
                             <span>{isAr ? 'تشغيل' : 'Launch'}</span>
                           </Button>
-                        </>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 text-xs font-mono-tabular text-zinc-500 whitespace-nowrap">
-                          <span>
-                            {isAr
-                              ? `الإطلاق · اليوم ${exp.day}`
-                              : `Day ${String(exp.day).padStart(2, '0')} Release`}
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/[0.08] text-[11px] text-zinc-300 whitespace-nowrap">
+                            <span>
+                              {isAr ? `اليوم ${exp.day}` : `Day ${dayStr}`}
+                            </span>
+                            <ChevronDown
+                              className={`w-3.5 h-3.5 text-zinc-400 transition-transform duration-150 ${
+                                isExpanded ? 'rotate-180 text-white' : ''
+                              }`}
+                            />
                           </span>
-                          <ChevronDown
-                            className={`w-3.5 h-3.5 transition-transform duration-150 ${
-                              isExpanded ? 'rotate-180 text-zinc-300' : ''
-                            }`}
-                          />
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {isExpanded && (
-                    <div
-                      onClick={(e) => e.stopPropagation()}
-                      className="mt-4 pt-3.5 ps-11 sm:ps-12 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-400"
-                    >
-                      <span className="font-mono-tabular text-zinc-500">
-                        {isAr
-                          ? `المعرّف: ${exp.id} · مهيأ لـ ${exp.platform}`
-                          : `ID: ${exp.id} · Target: ${exp.platform}`}
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <a
-                          href={SITE_CONFIG.githubRepoUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0B0B0F] border border-white/[0.09] text-zinc-300 hover:text-white hover:border-white/[0.2] transition-colors whitespace-nowrap"
-                        >
-                          <span>{isAr ? 'تابع الإطلاق على GitHub' : 'Watch on GitHub'}</span>
-                          <ArrowUpRight className="w-3.5 h-3.5" />
-                        </a>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => onOpenLab('001-black-hole')}
-                        >
-                          <Play className="w-3 h-3 fill-current" />
-                          <span>{isAr ? 'جرّب التجربة 01 الآن' : 'Try Live Lab 01'}</span>
-                        </Button>
+                        )}
                       </div>
                     </div>
-                  )}
-                </article>
-              );
-            })}
+
+                    {isExpanded && (
+                      <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="mt-4 pt-3.5 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-3 text-xs"
+                      >
+                        <span className="inline-flex items-center gap-1.5 text-zinc-400">
+                          <Clock className="w-3.5 h-3.5 text-zinc-300" />
+                          <span>
+                            {isAr
+                              ? `مجدولة للإطلاق في اليوم ${exp.day}`
+                              : `Scheduled for Season 01 · Day ${dayStr}`}
+                          </span>
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => onOpenLab(exp.id)}
+                          >
+                            <span>{isAr ? 'بطاقة الإطلاق' : 'Release Card'}</span>
+                          </Button>
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            onClick={() => onOpenLab(latestLive.id)}
+                          >
+                            <Play className="w-3 h-3 fill-current" />
+                            <span>{isAr ? 'جرّب المتاح الآن' : 'Try Live Lab'}</span>
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+
+            {remainingCount > 0 && (
+              <div className="flex justify-center pt-2">
+                <Button
+                  variant="secondary"
+                  size="md"
+                  onClick={() => setShowAllUpcoming(true)}
+                >
+                  <span>
+                    {isAr
+                      ? `عرض كل التجارب المتبقية (+${remainingCount})`
+                      : `Show all ${filtered.length} Season 01 labs`}
+                  </span>
+                  <ChevronDown className="w-4 h-4" />
+                </Button>
+              </div>
+            )}
           </div>
         )}
 
         {/* Quiet Closing Callout for Daily Releases on GitHub & Channels */}
         <div className="surface-card rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div className="space-y-1.5">
-            <p className="text-xs font-mono-tabular text-zinc-400 tracking-wide">
+            <p className="text-xs text-zinc-400 font-medium">
               {isAr ? 'إطلاق يومي · مفتوح المصدر' : 'Ongoing Open-Source Releases'}
             </p>
             <h3 className="font-display text-lg sm:text-xl font-semibold text-white">
-              {isAr
-                ? `تابع الإطلاق اليومي للتجارب (${totalCount}+) على GitHub`
-                : 'Follow daily releases and inspect every source file on GitHub'}
+              {isAr ? (
+                <>
+                  تابع الإطلاق اليومي للتجارب (
+                  <span dir="ltr">{totalCount}+</span>) على GitHub
+                </>
+              ) : (
+                'Follow daily releases and inspect every source file on GitHub'
+              )}
             </h3>
           </div>
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -636,7 +846,7 @@ export const ExhibitionGallery: React.FC<Props> = ({
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           aria-label={isAr ? 'العودة إلى الأعلى' : 'Back to top'}
           title={isAr ? 'العودة إلى الأعلى' : 'Back to top'}
-          className="fixed bottom-5 end-5 z-20 p-2.5 rounded-xl bg-[#0B0B0F]/90 backdrop-blur-md border border-white/[0.12] text-zinc-300 hover:text-white hover:border-white/[0.32] shadow-[0_12px_32px_rgba(0,0,0,0.55)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+          className="fixed bottom-20 end-5 z-20 p-2.5 rounded-xl bg-[#0E0E14]/92 backdrop-blur-md border border-white/[0.15] text-zinc-200 hover:text-white hover:border-white/[0.34] shadow-[0_12px_32px_rgba(0,0,0,0.65)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
         >
           <ArrowUp className="w-4 h-4" />
         </button>

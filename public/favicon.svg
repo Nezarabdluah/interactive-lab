@@ -1,32 +1,29 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#111216"/>
+      <stop offset="0%" stop-color="#141418"/>
       <stop offset="100%" stop-color="#050507"/>
     </linearGradient>
-    <linearGradient id="ring" x1="10" y1="8" x2="54" y2="56" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#F4F4F5"/>
-      <stop offset="42%" stop-color="#A1A1AA"/>
-      <stop offset="72%" stop-color="#52525B"/>
-      <stop offset="100%" stop-color="#D4D4D8"/>
-    </linearGradient>
-    <linearGradient id="tail" x1="34" y1="34" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+    <linearGradient id="shell" x1="8" y1="6" x2="56" y2="54" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="50%" stop-color="#A1A1AA"/>
-      <stop offset="100%" stop-color="#52525B"/>
+      <stop offset="40%" stop-color="#D4D4D8"/>
+      <stop offset="75%" stop-color="#71717A"/>
+      <stop offset="100%" stop-color="#F4F4F5"/>
     </linearGradient>
-    <radialGradient id="core" cx="44%" cy="38%" r="58%">
-      <stop offset="0%" stop-color="#3F3F46"/>
-      <stop offset="65%" stop-color="#18181B"/>
-      <stop offset="100%" stop-color="#09090B"/>
+    <radialGradient id="core" cx="38%" cy="34%" r="64%">
+      <stop offset="0%" stop-color="#52525B"/>
+      <stop offset="60%" stop-color="#18181B"/>
+      <stop offset="100%" stop-color="#050507"/>
     </radialGradient>
+    <linearGradient id="tail" x1="34" y1="34" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="60%" stop-color="#D4D4D8"/>
+      <stop offset="100%" stop-color="#71717A"/>
+    </linearGradient>
   </defs>
   <rect width="64" height="64" rx="14" fill="url(#bg)"/>
-  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="13.25" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1.5"/>
-  <!-- Faceted hexagonal titanium shell -->
-  <path d="M32 9L51 19.5V41.5L32 52L13 41.5V19.5L32 9Z" stroke="url(#ring)" stroke-width="5.5" stroke-linejoin="round" fill="none"/>
-  <!-- Sculpted obsidian core -->
-  <circle cx="32" cy="30.5" r="10.5" fill="url(#core)" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.2"/>
-  <!-- Prismatic Q tail -->
-  <path d="M35.5 34.5L53.5 52.5L47.5 54L32.5 39L35.5 34.5Z" fill="url(#tail)"/>
+  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="13.25" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.5"/>
+  <path d="M32 9L50.5 19.6V40.8L32 51.4L13.5 40.8V19.6L32 9Z" stroke="url(#shell)" stroke-width="5.2" stroke-linejoin="round"/>
+  <circle cx="32" cy="30.2" r="9.6" fill="url(#core)" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="1.1"/>
+  <path d="M35.5 33.5L55 53L48.5 55L32.5 39L35.5 33.5Z" fill="url(#tail)"/>
 </svg>
