@@ -557,7 +557,14 @@ export const BlackHoleCanvas = forwardRef<BlackHoleCanvasHandle, Props>(
         const aspect = w / Math.max(1, h);
         return aspect >= 1
           ? 1.0
-          : Math.max(1.0, Math.min(1.82, 1 / Math.max(0.55, aspect * 1.12)));
+          : Math.max(1.0, Math.min(1.55, 1 / Math.max(0.64, aspect * 1.28)));
+      };
+
+      const computeEffectiveFovScale = (w: number, h: number) => {
+        const aspect = w / Math.max(1, h);
+        if (aspect >= 1) return FOV_SCALE;
+        const fovBoost = Math.max(1.0, Math.min(1.85, 1 / Math.max(0.54, aspect * 1.1)));
+        return FOV_SCALE * fovBoost;
       };
 
       const applyResolution = () => {
@@ -593,9 +600,12 @@ export const BlackHoleCanvas = forwardRef<BlackHoleCanvasHandle, Props>(
 
         const drawW = Math.floor(w * dpr);
         const drawH = Math.floor(h * dpr);
+        const effFovScale = computeEffectiveFovScale(w, h);
         shaderUniforms.uResolution.value.set(drawW, drawH);
+        shaderUniforms.uFovScale.value = effFovScale;
         starMat.uniforms.uPixelRatio.value = dpr;
 
+        perspCam.fov = (2 * Math.atan(effFovScale) * 180) / Math.PI;
         perspCam.aspect = w / h;
         perspCam.updateProjectionMatrix();
       };
@@ -736,10 +746,11 @@ export const BlackHoleCanvas = forwardRef<BlackHoleCanvasHandle, Props>(
         const ndcY = -(anchor.y / Math.max(1, st.height)) * 2 + 1;
         const aspect = st.width / Math.max(1, st.height);
 
+        const effFov = shaderUniforms.uFovScale.value;
         _rayDir
           .copy(_camForward)
-          .addScaledVector(_camRight, ndcX * aspect * FOV_SCALE)
-          .addScaledVector(_camUp, ndcY * FOV_SCALE)
+          .addScaledVector(_camRight, ndcX * aspect * effFov)
+          .addScaledVector(_camUp, ndcY * effFov)
           .normalize();
 
         const denom = _rayDir.dot(_camForward);
@@ -818,10 +829,11 @@ export const BlackHoleCanvas = forwardRef<BlackHoleCanvasHandle, Props>(
         const ndcY = -(sy / st.height) * 2 + 1;
         const aspect = st.width / st.height;
 
+        const effFov = shaderUniforms.uFovScale.value;
         _rayDir
           .copy(_camForward)
-          .addScaledVector(_camRight, ndcX * aspect * FOV_SCALE)
-          .addScaledVector(_camUp, ndcY * FOV_SCALE)
+          .addScaledVector(_camRight, ndcX * aspect * effFov)
+          .addScaledVector(_camUp, ndcY * effFov)
           .normalize();
 
         // Intersect ray with plane passing through origin perpendicular to camera forward
