@@ -407,7 +407,11 @@ export const HtmlExperimentStage: React.FC<Props> = ({
             title={title}
             src={localPreview ? undefined : safeHtmlPath}
             srcDoc={localPreview ? localPreview.htmlContent : undefined}
-            sandbox="allow-scripts allow-forms allow-pointer-lock allow-downloads"
+            sandbox={
+              localPreview
+                ? 'allow-scripts allow-forms allow-pointer-lock allow-downloads allow-same-origin allow-modals allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation allow-storage-access-by-user-activation'
+                : 'allow-scripts allow-forms allow-pointer-lock allow-downloads allow-same-origin'
+            }
             referrerPolicy="no-referrer"
             onLoad={() => setIframeLoaded(true)}
             className="w-full h-full border-0 bg-[#050507]"
