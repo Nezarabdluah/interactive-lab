@@ -274,6 +274,7 @@ test('QOR brand assets exist and public footer hides Creator Studio', () => {
   for (const rel of [
     'public/favicon.svg',
     'public/og-cover.jpg',
+    'public/covers/001-black-hole.jpg',
     'public/brand/qor-mark.png',
     'public/brand/qor-mark-512.png',
     'public/brand/qor-banner.jpg',
@@ -283,6 +284,10 @@ test('QOR brand assets exist and public footer hides Creator Studio', () => {
     assert.ok(fs.existsSync(full), `missing required brand asset: ${rel}`);
     assert.ok(fs.statSync(full).size > 200, `brand asset looks empty: ${rel}`);
   }
+
+  const css = fs.readFileSync(path.join(ROOT, 'src', 'index.css'), 'utf8');
+  assert.match(css, /color-scheme:\s*dark/, 'index.css must enforce dark color-scheme for native scrollbars');
+  assert.match(css, /html\[dir="rtl"\]\s+\.font-mono-tabular/, 'index.css must override font-mono-tabular in RTL to preserve Arabic cursive joining');
 
   const footerSrc = fs.readFileSync(
     path.join(ROOT, 'src', 'features', 'navigation', 'SiteFooter.tsx'),

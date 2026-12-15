@@ -96,8 +96,8 @@ export const ControlDrawer: React.FC<Props> = ({
   const isAr = lang === 'ar';
 
   return (
-    <aside className="surface-elevated absolute top-4 end-4 bottom-24 w-[300px] sm:w-[324px] max-w-[calc(100%-2rem)] z-20 rounded-2xl flex flex-col overflow-hidden">
-      <div className="px-4 py-3.5 border-b border-white/[0.08] flex items-center justify-between">
+    <aside className="surface-elevated absolute top-16 end-4 sm:end-5 bottom-24 w-[300px] sm:w-[320px] max-w-[calc(100%-2rem)] z-20 rounded-2xl flex flex-col overflow-hidden">
+      <div className="px-4 py-3 border-b border-white/[0.08] flex items-center justify-between shrink-0">
         <h2 className="text-xs font-semibold text-white">
           {isAr ? 'معاملات المحاكاة' : 'Simulation Controls'}
         </h2>
@@ -111,7 +111,7 @@ export const ControlDrawer: React.FC<Props> = ({
         </button>
       </div>
 
-      <div className="p-4 space-y-5 overflow-y-auto flex-1">
+      <div className="p-3.5 space-y-4 overflow-y-auto flex-1">
         {/* Mood Presets */}
         <div className="space-y-2">
           <span className="text-[11px] font-medium text-zinc-400">
@@ -170,7 +170,7 @@ export const ControlDrawer: React.FC<Props> = ({
         </div>
 
         {/* Sliders */}
-        <div className="space-y-4">
+        <div className="space-y-3">
           <SliderRow
             label={isAr ? 'الجاذبية' : 'Gravity Mass'}
             valueDisplay={`${params.gravity.toFixed(2)} M☉`}
