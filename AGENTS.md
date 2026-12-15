@@ -109,7 +109,7 @@ Useful dashboard path: **Workers & Pages → `qor-lab` → Settings → Build**
 (project URL is `/pages/view/<name>`, *not* `/pages/<name>` — the short form 404s).
 
 > **Legacy:** the old project `interactive-lab` → `interactive-lab-842.pages.dev`
-> is disconnected and scheduled for deletion once `qor-lab` deploys. The GitHub
+> was **deleted 2026-12-15** after `qor-lab` deployed successfully. The GitHub
 > repository was renamed `interactive-lab` → `qor` (same repo id `1497340242`;
 > old URLs redirect).
 
