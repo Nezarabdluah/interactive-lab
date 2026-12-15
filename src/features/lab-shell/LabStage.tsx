@@ -422,9 +422,9 @@ export const LabStage: React.FC<Props> = ({
 
   const frameWrapperClass =
     aspectFrame === '9:16'
-      ? 'h-full aspect-[9/16] max-w-full mx-auto border-x border-amber-500/40'
+      ? 'h-full aspect-[9/16] max-w-full mx-auto border-x border-white/[0.22]'
       : aspectFrame === '16:9'
-        ? 'w-full max-w-[1280px] aspect-video max-h-full mx-auto border border-amber-500/40'
+        ? 'w-full max-w-[1280px] aspect-video max-h-full mx-auto border border-white/[0.22]'
         : 'w-full h-full';
 
   return (
@@ -547,7 +547,7 @@ export const LabStage: React.FC<Props> = ({
             >
               <div className="surface-elevated w-full max-w-md rounded-xl px-4 py-3 text-center space-y-2">
                 <div className="flex items-center justify-between text-xs gap-3">
-                  <span className="font-semibold text-amber-400 truncate">
+                  <span className="font-semibold text-white truncate">
                     {isAr ? currentAct.titleAr : currentAct.titleEn}
                   </span>
                   <span className="font-mono-tabular text-zinc-400 shrink-0">
@@ -559,7 +559,7 @@ export const LabStage: React.FC<Props> = ({
                 </p>
                 <div className="h-1 w-full bg-white/[0.1] rounded-full overflow-hidden">
                   <div
-                    className={`h-full bg-amber-400 transition-transform duration-150 ${
+                    className={`h-full bg-white transition-transform duration-150 ${
                       isAr ? 'origin-right' : 'origin-left'
                     }`}
                     style={{
@@ -573,7 +573,7 @@ export const LabStage: React.FC<Props> = ({
 
           {takeoverNotice && !cinemaMode && (
             <div className="pointer-events-none absolute bottom-24 inset-x-4 flex justify-center">
-              <div className="surface-elevated border-amber-400/35 rounded-lg px-4 py-2 text-xs text-amber-200">
+              <div className="surface-elevated border-white/[0.24] rounded-lg px-4 py-2 text-xs text-zinc-100">
                 {isAr
                   ? 'التحكم بيدك الآن — اسحب لتدوير 360° أو انقر لإطلاق النجوم'
                   : 'You have control — drag to orbit 360° or tap to launch 3D stars'}
@@ -659,7 +659,7 @@ export const LabStage: React.FC<Props> = ({
                   }
                 >
                   {audioEnabled ? (
-                    <Volume2 className="w-4 h-4 text-amber-400" />
+                    <Volume2 className="w-4 h-4 text-white" />
                   ) : (
                     <VolumeX className="w-4 h-4" />
                   )}
@@ -724,7 +724,7 @@ export const LabStage: React.FC<Props> = ({
           {cinemaMode && (
             <div className="absolute top-4 end-4 flex items-center gap-2 opacity-20 hover:opacity-100 transition-opacity duration-200">
               <Button variant="secondary" size="sm" onClick={startOrToggleTour}>
-                <Compass className="w-3.5 h-3.5 text-amber-400" />
+                <Compass className="w-3.5 h-3.5 text-zinc-200" />
                 <span>{tourActive ? 'Stop Tour' : 'Auto-Explore'}</span>
               </Button>
               <Button

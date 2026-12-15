@@ -6,21 +6,22 @@ import { Language, RouteView } from '../../domain/experiments';
 interface Props {
   lang: Language;
   onNavigate: (view: RouteView) => void;
-  onUnlockCreator: () => void;
 }
 
-export const SiteFooter: React.FC<Props> = ({
-  lang,
-  onNavigate,
-  onUnlockCreator,
-}) => {
+export const SiteFooter: React.FC<Props> = ({ lang, onNavigate }) => {
   const isAr = lang === 'ar';
 
   return (
     <footer className="mt-auto border-t border-white/[0.08] bg-[#050507]">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-zinc-500">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="font-display font-medium text-zinc-300">
+          <span className="inline-flex items-center gap-2 font-display font-medium text-zinc-200 tracking-[0.06em]">
+            <img
+              src={SITE_CONFIG.logo}
+              alt=""
+              aria-hidden="true"
+              className="w-4 h-4 rounded-sm border border-white/[0.12] object-cover"
+            />
             {isAr ? SITE_CONFIG.brandAr : SITE_CONFIG.brandEn}
           </span>
           <span aria-hidden="true">·</span>
@@ -46,6 +47,28 @@ export const SiteFooter: React.FC<Props> = ({
           >
             {isAr ? 'عن المطور' : 'About'}
           </button>
+          {SITE_CONFIG.social.youtubeUrl && (
+            <a
+              href={SITE_CONFIG.social.youtubeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-zinc-400 hover:text-white transition-colors whitespace-nowrap"
+            >
+              <span>YouTube</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </a>
+          )}
+          {SITE_CONFIG.social.facebookUrl && (
+            <a
+              href={SITE_CONFIG.social.facebookUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-zinc-400 hover:text-white transition-colors whitespace-nowrap"
+            >
+              <span>Facebook</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </a>
+          )}
           <a
             href={SITE_CONFIG.githubRepoUrl}
             target="_blank"
@@ -55,14 +78,6 @@ export const SiteFooter: React.FC<Props> = ({
             <span>GitHub</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </a>
-          <button
-            type="button"
-            onClick={onUnlockCreator}
-            className="text-zinc-600 hover:text-zinc-300 transition-colors font-mono-tabular cursor-pointer whitespace-nowrap"
-            title="Creator Studio (Shift + S)"
-          >
-            Studio
-          </button>
         </div>
       </div>
     </footer>

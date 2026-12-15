@@ -2,34 +2,34 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ============================================================================
-   QOR — Unified Design System Tokens
-   Monochrome Pure Obsidian (60%) · Neutral Graphite Surfaces (30%) · Solar Amber (10%)
+   QOR — Unified Obsidian & Brushed Titanium Design System
+   Pure Obsidian (65%) · Architectural Graphite (25%) · Liquid Titanium & White (10%)
    ============================================================================ */
 :root {
   --font-display: "Plus Jakarta Sans", "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
   --font-sans: "Plus Jakarta Sans", "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  /* Neutral Obsidian Palette (Zero muddy blue tint) */
+  /* Neutral Obsidian Palette */
   --bg-canvas: #050507;
   --bg-surface: #0b0b0f;
   --bg-elevated: #121218;
   --bg-interactive: #191922;
 
-  /* Precision Hairline Borders */
+  /* Specular Titanium Hairline Borders */
   --border-subtle: rgba(255, 255, 255, 0.07);
-  --border-default: rgba(255, 255, 255, 0.11);
-  --border-strong: rgba(255, 255, 255, 0.2);
+  --border-default: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.24);
 
   /* Typography Ink Hierarchy */
   --text-primary: #fafafa;
   --text-secondary: #a1a1aa;
   --text-muted: #71717a;
 
-  /* Singular Calibrated Accent */
-  --accent: #f59e0b;
-  --accent-bright: #fbbf24;
-  --accent-soft: rgba(245, 158, 11, 0.14);
+  /* Brushed Titanium & Pure Specular White Accent */
+  --accent: #e4e4e7;
+  --accent-bright: #ffffff;
+  --accent-soft: rgba(255, 255, 255, 0.1);
 
   /* Motion */
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
@@ -120,7 +120,7 @@ input[type="range"].lab-slider::-webkit-slider-thumb:hover {
 }
 
 input[type="range"].lab-slider:focus-visible::-webkit-slider-thumb {
-  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.55);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.42);
   background: var(--accent-bright);
 }
 
@@ -135,7 +135,7 @@ input[type="range"].lab-slider::-moz-range-thumb {
 }
 
 input[type="range"].lab-slider:focus-visible::-moz-range-thumb {
-  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.55);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.42);
   background: var(--accent-bright);
 }
 

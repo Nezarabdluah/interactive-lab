@@ -54,9 +54,9 @@ export const CreatorBar: React.FC<Props> = ({
   };
 
   return (
-    <div className="z-20 border-b border-amber-500/20 bg-[#0B0B0F]/95 backdrop-blur-md px-4 lg:px-6 py-2 flex flex-wrap items-center justify-between gap-3">
+    <div className="z-20 border-b border-white/[0.12] bg-[#0B0B0F]/95 backdrop-blur-md px-4 lg:px-6 py-2 flex flex-wrap items-center justify-between gap-3">
       <div className="flex flex-wrap items-center gap-3 text-xs">
-        <span className="font-semibold text-amber-400">
+        <span className="font-semibold text-white">
           {isAr ? 'وضع المبدع (خاص)' : 'Creator Studio'}
         </span>
         <span className="text-zinc-600" aria-hidden="true">·</span>
@@ -79,7 +79,7 @@ export const CreatorBar: React.FC<Props> = ({
           size="sm"
           onClick={() => fileInputRef.current?.click()}
         >
-          <FolderOpen className="w-3.5 h-3.5 text-amber-400" />
+          <FolderOpen className="w-3.5 h-3.5 text-zinc-200" />
           <span>{isAr ? 'جرّب ملف HTML محلي' : 'Test Local .html'}</span>
         </Button>
 

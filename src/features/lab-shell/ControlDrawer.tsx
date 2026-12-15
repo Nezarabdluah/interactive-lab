@@ -131,9 +131,9 @@ export const ControlDrawer: React.FC<Props> = ({
                   type="button"
                   aria-pressed={isActive}
                   onClick={() => onApplyPreset(preset.params)}
-                  className={`px-3 py-1.5 text-xs rounded-lg border transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 ${
+                  className={`px-3 py-1.5 text-xs rounded-lg border transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
                     isActive
-                      ? 'bg-amber-400/15 border-amber-400/55 text-amber-200 font-semibold'
+                      ? 'bg-white/[0.14] border-white/[0.35] text-white font-semibold'
                       : 'bg-[#121218] border-white/[0.11] text-zinc-200 hover:bg-[#191922] hover:border-white/[0.2] font-medium'
                   }`}
                 >
@@ -235,7 +235,7 @@ export const ControlDrawer: React.FC<Props> = ({
             onClick={() => onUpdateParam('showTrails', !params.showTrails)}
             className={`px-3 py-2 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
               params.showTrails
-                ? 'bg-white/[0.1] border-amber-400/50 text-amber-200'
+                ? 'bg-white/[0.12] border-white/[0.32] text-white'
                 : 'bg-[#0B0B0F] border-white/[0.08] text-zinc-400 hover:text-zinc-100'
             }`}
           >
@@ -247,7 +247,7 @@ export const ControlDrawer: React.FC<Props> = ({
             onClick={() => onUpdateParam('showJets', !params.showJets)}
             className={`px-3 py-2 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
               params.showJets
-                ? 'bg-white/[0.1] border-amber-400/50 text-amber-200'
+                ? 'bg-white/[0.12] border-white/[0.32] text-white'
                 : 'bg-[#0B0B0F] border-white/[0.08] text-zinc-400 hover:text-zinc-100'
             }`}
           >
@@ -259,7 +259,7 @@ export const ControlDrawer: React.FC<Props> = ({
             onClick={() => onUpdateParam('showGrid', !params.showGrid)}
             className={`col-span-2 px-3 py-2 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
               params.showGrid
-                ? 'bg-white/[0.1] border-amber-400/50 text-amber-200'
+                ? 'bg-white/[0.12] border-white/[0.32] text-white'
                 : 'bg-[#0B0B0F] border-white/[0.08] text-zinc-400 hover:text-zinc-100'
             }`}
           >
@@ -275,7 +275,7 @@ export const ControlDrawer: React.FC<Props> = ({
           </Button>
           <Button variant="secondary" size="sm" onClick={onSharePreset}>
             {copiedPreset ? (
-              <Check className="w-3.5 h-3.5 text-amber-400" />
+              <Check className="w-3.5 h-3.5 text-emerald-400" />
             ) : (
               <Share2 className="w-3.5 h-3.5" />
             )}
@@ -345,7 +345,7 @@ const SliderRow: React.FC<SliderRowProps> = ({
         <label htmlFor={sliderId} className="text-zinc-300 font-medium">
           {label}
         </label>
-        <span className="font-mono-tabular text-amber-300">{valueDisplay}</span>
+        <span className="font-mono-tabular text-zinc-200">{valueDisplay}</span>
       </div>
       <input
         id={sliderId}

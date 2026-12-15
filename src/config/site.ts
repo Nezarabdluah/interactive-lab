@@ -1,5 +1,3 @@
-import observatoryBannerImg from '../assets/images/lab_observatory_banner_1797060245802.jpg';
-
 export interface VerifiedGithubRepo {
   name: string;
   url: string;
@@ -18,12 +16,21 @@ export const SITE_CONFIG = {
   githubUsername: 'Nezarabdluah',
   license: 'MIT',
   recommendedRepoName: 'qor',
+  siteUrl: 'https://qor-lab.pages.dev',
   githubProfileUrl: 'https://github.com/Nezarabdluah',
   githubRepoUrl: 'https://github.com/Nezarabdluah/qor',
-  logo: '/favicon.svg',
+  // Set your official YouTube / Facebook URLs here once channels are live;
+  // empty strings keep the links cleanly hidden until configured.
+  social: {
+    youtubeUrl: '' as string,
+    facebookUrl: '' as string,
+  },
+  logo: '/brand/qor-mark.png',
   assets: {
     blackHoleCover: '/og-cover.jpg',
-    observatoryBanner: observatoryBannerImg,
+    brandBanner: '/brand/qor-banner.jpg',
+    brandCard: '/brand/qor-card.jpg',
+    observatoryBanner: '/brand/qor-banner.jpg',
   },
 } as const;
 
